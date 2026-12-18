@@ -9,6 +9,7 @@ import {
   SURVEY_SEASON,
   SURVEY_STAY,
   SURVEY_TEXT_MAX,
+  surveyClosed,
 } from "../constants/parentSurvey";
 import { errorMessage } from "../helpers/errorMessage";
 import { maskPhone } from "../helpers/enrollmentForm";
@@ -131,6 +132,8 @@ export default function ParentSurvey() {
   const [sendError, setSendError] = useState("");
   const [contactErrors, setContactErrors] = useState({});
   const [sentWithContact, setSentWithContact] = useState(false);
+  // Depois da data de encerramento o link só agradece
+  const [closed] = useState(() => surveyClosed());
 
   useEffect(() => {
     document.title = `Pesquisa dos pais ${SURVEY_SEASON} | ${BRAND.shortName}`;
@@ -208,16 +211,27 @@ export default function ParentSurvey() {
             Como foi {SURVEY_SEASON} para a sua família?
           </h1>
 
-          <p className="mt-3 flex gap-2 text-[15px] leading-snug">
-            <Lock size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-            Leva uns 2 minutos e é anônima. Só no final, se você quiser, pode deixar seu contato para a escola falar com
-            você.
-          </p>
+          {!closed && (
+            <p className="mt-3 flex gap-2 text-[15px] leading-snug">
+              <Lock size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+              Leva uns 2 minutos e é anônima. Só no final, se você quiser, pode deixar seu contato para a escola falar com
+              você.
+            </p>
+          )}
         </div>
       </header>
 
       <main className="mx-auto max-w-lg px-4 pb-16 pt-6">
-        {sent || alreadySent ? (
+        {closed && !sent ? (
+          <div role="status" className="rounded-xl border border-line bg-white p-6 text-center">
+            <CheckCircle2 size={36} aria-hidden="true" className="mx-auto text-ok" />
+            <p className="mt-3 text-lg font-semibold">A pesquisa de {SURVEY_SEASON} foi encerrada.</p>
+            <p className="mt-1 text-sm text-muted">
+              Obrigado a todas as famílias que responderam. A coordenação está lendo cada resposta e vai contar no grupo
+              o que muda em {SURVEY_SEASON + 1}.
+            </p>
+          </div>
+        ) : sent || alreadySent ? (
           <div role="status" className="rounded-xl border border-line bg-white p-6 text-center">
             <CheckCircle2 size={36} aria-hidden="true" className="mx-auto text-ok" />
             <p className="mt-3 text-lg font-semibold">

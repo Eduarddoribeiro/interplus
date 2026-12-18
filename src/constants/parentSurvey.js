@@ -36,3 +36,16 @@ export const SURVEY_CATEGORY = [
 
 // Limite das respostas abertas (o banco corta no mesmo tamanho)
 export const SURVEY_TEXT_MAX = 2000;
+
+// Último dia para responder (horário de Brasília). Depois disso o link
+// mostra "Pesquisa encerrada". Para reabrir, trocar a data aqui.
+export const SURVEY_CLOSES_AT = "2026-12-23T23:59:59-03:00";
+
+export const surveyClosed = (now = new Date()) => now > new Date(SURVEY_CLOSES_AT);
+
+// Perguntas abertas, na ordem em que aparecem na pesquisa
+export const SURVEY_QUESTIONS = [
+  { value: "best", label: "O que mais funcionou" },
+  { value: "improve", label: "O que mudaria" },
+  { value: "suggestion", label: "Sugestão ou recado" },
+];

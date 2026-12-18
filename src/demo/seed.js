@@ -11,6 +11,7 @@
 
 import { STUDENT_TASKS } from "../constants/studentTasks";
 import { BRAND, BRAND_KEY } from "../constants/brand";
+import { SURVEY_SEASON } from "../constants/parentSurvey";
 
 const STUDENT_TASK_DAYS = STUDENT_TASKS.map((task) => [task.kind, task.days]);
 
@@ -717,6 +718,61 @@ export function buildSeed() {
     task("Imprimir as fichas de avaliação", { area: "Secretaria", status: "done", done_at: stamp(-1, 11) }),
   ];
 
+  // Pesquisa dos pais: respostas inventadas, com gerador próprio para
+  // não mudar o sorteio dos dados acima
+  const surveyRand = random(20261218);
+  const surveyPick = (list) => list[Math.floor(surveyRand() * list.length)];
+  const SURVEY_TEXTS = {
+    best: [
+      "Os professores têm muita paciência com as crianças.",
+      "Meu filho ficou mais confiante e fez amigos.",
+      "Os treinos de sábado são muito bem organizados.",
+      "A comunicação pelo grupo funcionou bem.",
+      null,
+    ],
+    improve: [
+      "Avisar com mais antecedência quando muda o horário.",
+      "O campo fica alagado depois da chuva.",
+      "Mais jogos contra outras escolas.",
+      "Faltou uniforme no tamanho certo no começo do ano.",
+      null,
+      null,
+    ],
+    suggestion: [
+      "Um dia de treino aberto para os pais assistirem.",
+      "Lista de material no início do ano.",
+      null,
+      null,
+      null,
+    ],
+  };
+  const PART_KEYS = ["training", "coaches", "communication", "schedule", "structure"];
+  const parent_survey_responses = Array.from({ length: 18 }, (_, index) => {
+    const rating = surveyPick([5, 5, 5, 4, 4, 4, 4, 3, 3, 2]);
+    const withContact = index % 6 === 2;
+    return {
+      id: crypto.randomUUID(),
+      season: SURVEY_SEASON,
+      answered_on: iso(daysFromToday(-Math.floor(index / 4))),
+      rating,
+      ratings: Object.fromEntries(
+        PART_KEYS.filter(() => surveyRand() > 0.15).map((part) => [
+          part,
+          part === "schedule" || part === "structure"
+            ? surveyPick(["improve", "improve", "good", "great"])
+            : surveyPick(["good", "great", "great", rating <= 3 ? "improve" : "great"]),
+        ]),
+      ),
+      best: surveyPick(SURVEY_TEXTS.best),
+      improve: surveyPick(SURVEY_TEXTS.improve),
+      suggestion: surveyPick(SURVEY_TEXTS.suggestion),
+      stay: surveyPick(["yes", "yes", "yes", "maybe", rating <= 2 ? "no" : "yes", null]),
+      category: surveyPick(["sub09", "sub11", "sub11", null]),
+      contact_name: withContact ? `${surveyPick(ADULT_NAMES)} ${surveyPick(SURNAMES)}` : null,
+      contact_phone: withContact ? `009${String(10000000 + index * 7919).slice(0, 8)}` : null,
+    };
+  });
+
   return {
     units,
     locations,
@@ -740,5 +796,6 @@ export function buildSeed() {
     event_participants,
     enrollment_invites,
     staff_tasks,
+    parent_survey_responses,
   };
 }
