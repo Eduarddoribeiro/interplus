@@ -7,6 +7,7 @@ import {
   Route as RouteIcon,
   ClipboardCheck,
   BarChart3,
+  MessagesSquare,
   ShieldCheck,
   GraduationCap,
   Trophy,
@@ -89,6 +90,7 @@ const menu = [
   { key: "tasks", label: "Tarefas", icon: ClipboardCheck, to: "/admin/tarefas" },
   { key: "events", label: "Eventos", icon: Trophy, to: "/admin/events" },
   { key: "reports", label: "Relatórios", icon: BarChart3, to: "/admin/reports" },
+  { key: "survey", label: "Pesquisa dos pais", icon: MessagesSquare, to: "/admin/pesquisa" },
   { key: "administration", label: "Administração", icon: ShieldCheck, to: "/admin/administration" },
 ];
 

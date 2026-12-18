@@ -28,6 +28,7 @@ const Journey = lazyPage(() => import("./admin/pages/Journey"));
 const Experimentals = lazyPage(() => import("./admin/pages/Experimentals"));
 const FollowUps = lazyPage(() => import("./admin/pages/FollowUps"));
 const Reports = lazyPage(() => import("./admin/pages/Reports"));
+const ParentSurveyResults = lazyPage(() => import("./admin/pages/ParentSurveyResults"));
 const ContactDetails = lazyPage(() => import("./admin/pages/ContactDetails"));
 const WaitingList = lazyPage(() => import("./admin/pages/WaitingList"));
 const Students = lazyPage(() => import("./admin/pages/Students"));
@@ -178,6 +179,11 @@ export default function App() {
             <Route
               path="reports"
               element={<Reports />}
+            />
+
+            <Route
+              path="pesquisa"
+              element={<ParentSurveyResults />}
             />
 
             <Route
