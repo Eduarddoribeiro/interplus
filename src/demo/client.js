@@ -896,6 +896,16 @@ function publicSurveySubmit({ p }) {
     ),
   );
 
+  let contactName = null;
+  let contactPhone = null;
+  if (p.contact && typeof p.contact === "object") {
+    contactName = text(p.contact.name)?.slice(0, 120) ?? null;
+    contactPhone = String(p.contact.phone ?? "").replace(/\D/g, "");
+    if (!contactName || contactName.length < 2 || !/^\d{10,11}$/.test(contactPhone)) {
+      throw new Error("Confira o nome e o WhatsApp com DDD.");
+    }
+  }
+
   table("parent_survey_responses").push({
     id: nextId("parent_survey_responses"),
     season: Number(p.season) || new Date().getFullYear(),
@@ -907,6 +917,8 @@ function publicSurveySubmit({ p }) {
     suggestion: text(p.suggestion),
     stay: pick(p.stay, SURVEY_CODES.stay),
     category: pick(p.category, SURVEY_CODES.category),
+    contact_name: contactName,
+    contact_phone: contactPhone,
   });
   persist();
   return null;

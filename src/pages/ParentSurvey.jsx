@@ -11,12 +11,34 @@ import {
   SURVEY_TEXT_MAX,
 } from "../constants/parentSurvey";
 import { errorMessage } from "../helpers/errorMessage";
+import { maskPhone } from "../helpers/enrollmentForm";
 import { BRAND } from "../constants/brand";
 
 // Só lembra neste aparelho que já respondeu; não identifica ninguém
 const SENT_KEY = `pesquisa-pais-${SURVEY_SEASON}-enviada`;
 
-const emptyForm = () => ({ rating: 0, ratings: {}, best: "", improve: "", suggestion: "", stay: "", category: "" });
+const emptyForm = () => ({
+  rating: 0,
+  ratings: {},
+  best: "",
+  improve: "",
+  suggestion: "",
+  stay: "",
+  category: "",
+  contact: "no",
+  contactName: "",
+  contactPhone: "",
+});
+
+const CONTACT_OPTIONS = [
+  { value: "no", label: "Não, fico anônimo" },
+  { value: "yes", label: "Sim, deixo meu contato" },
+];
+
+const digits = (value) => value.replace(/\D/g, "");
+
+const inputClass =
+  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-ink placeholder:text-neutral-500 focus:border-ink focus:outline-none focus:ring-2 focus:ring-neutral-200 aria-[invalid=true]:border-alert";
 
 const textareaClass =
   "min-h-28 w-full resize-y rounded-lg border border-line bg-white px-3 py-2.5 text-base text-ink placeholder:text-neutral-500 focus:border-ink focus:outline-none focus:ring-2 focus:ring-neutral-200";
@@ -40,9 +62,9 @@ function markSent() {
 }
 
 // Botões de escolha: seleção em tinta, nunca em vermelho
-function Choices({ options, value, onChange, label }) {
+function Choices({ options, value, onChange, label, columns = "grid-cols-3" }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-3 gap-1.5">
+    <div role="group" aria-label={label} className={`grid ${columns} gap-1.5`}>
       {options.map((option) => {
         const selected = value === option.value;
 
@@ -107,6 +129,8 @@ export default function ParentSurvey() {
   const [sending, setSending] = useState(false);
   const [missingRating, setMissingRating] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [contactErrors, setContactErrors] = useState({});
+  const [sentWithContact, setSentWithContact] = useState(false);
 
   useEffect(() => {
     document.title = `Pesquisa dos pais ${SURVEY_SEASON} | ${BRAND.shortName}`;
@@ -127,6 +151,20 @@ export default function ParentSurvey() {
       return;
     }
 
+    const wantsContact = form.contact === "yes";
+
+    if (wantsContact) {
+      const problems = {};
+      if (form.contactName.trim().length < 2) problems.name = "Escreva seu nome.";
+      if (![10, 11].includes(digits(form.contactPhone).length)) problems.phone = "Confira o WhatsApp com DDD.";
+      setContactErrors(problems);
+
+      if (Object.keys(problems).length) {
+        document.getElementById(problems.name ? "pesquisa-nome" : "pesquisa-whatsapp")?.focus();
+        return;
+      }
+    }
+
     const ratings = Object.fromEntries(Object.entries(form.ratings).filter(([, value]) => value));
 
     try {
@@ -140,7 +178,9 @@ export default function ParentSurvey() {
         suggestion: form.suggestion,
         stay: form.stay || null,
         category: form.category || null,
+        contact: wantsContact ? { name: form.contactName.trim(), phone: digits(form.contactPhone) } : null,
       });
+      setSentWithContact(wantsContact);
       markSent();
       setSent(true);
       setForm(emptyForm());
@@ -170,7 +210,8 @@ export default function ParentSurvey() {
 
           <p className="mt-3 flex gap-2 text-[15px] leading-snug">
             <Lock size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-            Leva uns 2 minutos e é anônima: não pedimos nome nem telefone, e ninguém fica sabendo quem respondeu.
+            Leva uns 2 minutos e é anônima. Só no final, se você quiser, pode deixar seu contato para a escola falar com
+            você.
           </p>
         </div>
       </header>
@@ -182,6 +223,9 @@ export default function ParentSurvey() {
             <p className="mt-3 text-lg font-semibold">
               {sent ? "Obrigado pela resposta!" : "Você já respondeu neste aparelho."}
             </p>
+            {sent && sentWithContact && (
+              <p className="mt-1 text-sm text-muted">A coordenação vai falar com você pelo WhatsApp.</p>
+            )}
             <p className="mt-1 text-sm text-muted">
               A coordenação lê todas as respostas antes de planejar {SURVEY_SEASON + 1}. Depois contamos no grupo o
               que vai mudar.
@@ -294,6 +338,71 @@ export default function ParentSurvey() {
               />
             </Question>
 
+            <Question
+              id="contato"
+              title="Quer que a escola fale com você sobre a sua resposta?"
+              hint="Opcional. Se deixar nome e WhatsApp, a coordenação fica sabendo que esta resposta é sua. O contato serve só para isso."
+            >
+              <Choices
+                label="Quer que a escola fale com você?"
+                columns="grid-cols-2"
+                options={CONTACT_OPTIONS}
+                value={form.contact}
+                onChange={(value) => {
+                  if (!value) return;
+                  set("contact", value);
+                  setContactErrors({});
+                }}
+              />
+
+              {form.contact === "yes" && (
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label htmlFor="pesquisa-nome" className="block text-sm font-medium">
+                      Seu nome
+                    </label>
+                    <input
+                      id="pesquisa-nome"
+                      autoComplete="name"
+                      value={form.contactName}
+                      maxLength={120}
+                      aria-invalid={Boolean(contactErrors.name)}
+                      aria-describedby={contactErrors.name ? "pesquisa-nome-erro" : undefined}
+                      onChange={(event) => set("contactName", event.target.value)}
+                      className={inputClass}
+                    />
+                    {contactErrors.name && (
+                      <p id="pesquisa-nome-erro" className="text-sm text-alert-text">
+                        {contactErrors.name}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="pesquisa-whatsapp" className="block text-sm font-medium">
+                      WhatsApp com DDD
+                    </label>
+                    <input
+                      id="pesquisa-whatsapp"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      placeholder="(51) 99999-9999"
+                      value={form.contactPhone}
+                      aria-invalid={Boolean(contactErrors.phone)}
+                      aria-describedby={contactErrors.phone ? "pesquisa-whatsapp-erro" : undefined}
+                      onChange={(event) => set("contactPhone", maskPhone(event.target.value))}
+                      className={inputClass}
+                    />
+                    {contactErrors.phone && (
+                      <p id="pesquisa-whatsapp-erro" className="text-sm text-alert-text">
+                        {contactErrors.phone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </Question>
+
             <div className="space-y-2">
               {sendError && (
                 <p role="alert" className="rounded-lg bg-alert-soft px-3 py-2 text-sm text-alert-text">
@@ -306,7 +415,7 @@ export default function ParentSurvey() {
                 className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-inter-red text-[17px] font-semibold text-white hover:bg-inter-red-dark disabled:opacity-60 ${focusRing}`}
               >
                 {sending && <Loader2 size={18} aria-hidden="true" className="animate-spin" />}
-                {sending ? "Enviando…" : "Enviar resposta anônima"}
+                {sending ? "Enviando…" : form.contact === "yes" ? "Enviar resposta" : "Enviar resposta anônima"}
               </button>
               <p className="text-center text-xs text-muted">Só a nota é obrigatória.</p>
             </div>

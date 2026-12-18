@@ -1,9 +1,11 @@
 -- Pesquisa anônima dos pais (/pesquisa).
 --
--- O link vai no grupo dos pais. A família responde sem login e sem
--- nome ou telefone. A tabela não tem ligação com contatos, alunos ou
--- responsáveis, e guarda só o dia da resposta (sem hora), para não
--- dar para cruzar o horário com quem estava online no grupo.
+-- O link vai no grupo dos pais. A família responde sem login. A
+-- resposta é anônima, a não ser que a própria pessoa escolha, no fim,
+-- deixar nome e WhatsApp para a escola falar com ela (contact_*).
+-- A tabela não tem ligação com contatos, alunos ou responsáveis, e
+-- guarda só o dia da resposta (sem hora), para não dar para cruzar o
+-- horário com quem estava online no grupo.
 --
 -- O público (anon) não lê a tabela: só grava pela função
 -- public_survey_submit, que confere os valores. A equipe lê e pode
@@ -25,7 +27,11 @@ create table public.parent_survey_responses (
   improve     text,
   suggestion  text,
   stay        text check (stay in ('yes', 'maybe', 'no')),
-  category    text check (category in ('sub09', 'sub11', 'other'))
+  category    text check (category in ('sub09', 'sub11', 'other')),
+  -- Só quando a pessoa escolhe se identificar; os dois juntos ou nenhum
+  contact_name  text check (char_length(contact_name) between 2 and 120),
+  contact_phone text check (contact_phone ~ '^\d{10,11}$'),
+  constraint parent_survey_contact_pair check ((contact_name is null) = (contact_phone is null))
 );
 
 create index parent_survey_responses_season_idx on public.parent_survey_responses (season);
@@ -54,6 +60,8 @@ declare
   v_season  smallint;
   v_rating  smallint;
   v_ratings jsonb;
+  v_name    text;
+  v_phone   text;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then
     raise exception 'Resposta inválida.';
@@ -74,13 +82,23 @@ begin
     raise exception 'A pesquisa já recebeu o máximo de respostas. Obrigado!';
   end if;
 
+  -- Contato opcional: se veio, precisa estar completo
+  if jsonb_typeof(p->'contact') = 'object' then
+    v_name  := public.form_text(p->'contact'->>'name', 120);
+    v_phone := regexp_replace(coalesce(p->'contact'->>'phone', ''), '\D', '', 'g');
+    if v_name is null or char_length(v_name) < 2 or v_phone !~ '^\d{10,11}$' then
+      raise exception 'Confira o nome e o WhatsApp com DDD.';
+    end if;
+  end if;
+
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
     into v_ratings
     from jsonb_each(case when jsonb_typeof(p->'ratings') = 'object' then p->'ratings' else '{}'::jsonb end) e
    where e.key in ('training', 'coaches', 'communication', 'schedule', 'structure')
      and e.value in ('"improve"'::jsonb, '"good"'::jsonb, '"great"'::jsonb);
 
-  insert into public.parent_survey_responses (season, rating, ratings, best, improve, suggestion, stay, category)
+  insert into public.parent_survey_responses
+    (season, rating, ratings, best, improve, suggestion, stay, category, contact_name, contact_phone)
   values (
     v_season,
     v_rating,
@@ -89,7 +107,9 @@ begin
     public.form_text(p->>'improve', 2000),
     public.form_text(p->>'suggestion', 2000),
     case when p->>'stay' in ('yes', 'maybe', 'no') then p->>'stay' end,
-    case when p->>'category' in ('sub09', 'sub11', 'other') then p->>'category' end
+    case when p->>'category' in ('sub09', 'sub11', 'other') then p->>'category' end,
+    v_name,
+    v_phone
   );
 end;
 $$;
