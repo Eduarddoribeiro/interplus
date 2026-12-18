@@ -35,6 +35,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/experimental` | Formulário público de aula experimental (`src/components/public/*`) |
 | `/aula/:token` | Lista de presença do professor (`CoachSession.jsx`, via RPCs `coach_*`) |
 | `/matricula/:token` | Ficha de matrícula que a família preenche (`EnrollmentForm.jsx`, via RPCs `public_enrollment_*`) |
+| `/pesquisa` | Pesquisa anônima dos pais sobre o ano (`ParentSurvey.jsx`, via RPC `public_survey_submit`) |
 | `/beneficios` | Clube de benefícios (projeto original do repositório) |
 | `/admin/login` | Login do painel |
 | `/admin` | Visão geral (pendências, agenda, retornos, resultado do mês) |
@@ -197,6 +198,7 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - Pós-matrícula: aplicar `20261030120000_pos_matricula.sql` no SQL Editor (verificação e reversão no scratchpad), publicar e importar a planilha.
 - Pós-matrícula, próximas fases: envio ao Sogni (depende das respostas do fornecedor). Saúde só para a coordenação: aplicar `20261107120000_saude_coordenacao.sql` com os e-mails certos.
 - Tarefas: aplicar `20261126120000_tarefas_dias_uteis.sql` antes de publicar a opção "Dias úteis".
+- Pesquisa dos pais: aplicar `20261218120000_pesquisa_pais.sql` (verificação e reversão no fim do arquivo) antes de mandar o link `/pesquisa` no grupo. Ver as respostas: por enquanto no Table Editor (`parent_survey_responses`); tela de resultado no painel ainda não existe.
 - Migração do funil (ver acima).
 - Limpeza técnica:
   - remover da Vercel as variáveis antigas da integração de WhatsApp;
@@ -246,3 +248,4 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - 2026-11-25: "Copiar dados" na ficha do aluno, para passar ao Sogni (copiar campo a campo, sem abrir Editar, e dar baixa na pendência no mesmo lugar). Novo contato sem as caixas amarela e vermelha: categoria numa linha embaixo da data e o que falta em texto cinza no rodapé. Sem SQL.
 - 2026-11-26: repetição "Dias úteis" nas Tarefas (segunda a sexta), para a rotina diária da secretaria sem cair no fim de semana. SQL `20261126120000_tarefas_dias_uteis.sql`.
 - 2026-11-26: Tarefas voltam a ser quadro (A fazer / Fazendo / Feito), mantendo a criação rápida, o concluir num toque e a coluna A fazer separada por prazo. Feito mostra as 5 mais recentes. Sem SQL.
+- 2026-12-18: pesquisa anônima dos pais (`/pesquisa`): nota de 1 a 5 (única obrigatória), avaliação de cinco partes da escola, três respostas abertas, se continua no ano seguinte e categoria opcional. Sem nome, telefone nem ligação com contatos; o banco guarda só o dia, sem hora. O público grava só pela função `public_survey_submit`; a equipe lê e apaga. O ano fica em `constants/parentSurvey.js`. SQL `20261218120000_pesquisa_pais.sql`.

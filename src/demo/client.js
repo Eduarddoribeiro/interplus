@@ -80,6 +80,7 @@ const UUID_TABLES = new Set([
   "enrollment_invites",
   "enrollment_consents",
   "staff_tasks",
+  "parent_survey_responses",
 ]);
 
 function nextId(name) {
@@ -875,12 +876,49 @@ const DEMO_STAFF = [
   { user_id: "demo-secretaria", name: "Camila" },
 ];
 
+/* Pesquisa anônima dos pais: mesmas regras de public_survey_submit */
+const SURVEY_CODES = {
+  ratings: ["improve", "good", "great"],
+  parts: ["training", "coaches", "communication", "schedule", "structure"],
+  stay: ["yes", "maybe", "no"],
+  category: ["sub09", "sub11", "other"],
+};
+
+function publicSurveySubmit({ p }) {
+  const rating = Number(p?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("Escolha uma nota de 1 a 5.");
+
+  const text = (value) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 2000) : null);
+  const pick = (value, list) => (list.includes(value) ? value : null);
+  const ratings = Object.fromEntries(
+    Object.entries(p.ratings ?? {}).filter(
+      ([part, value]) => SURVEY_CODES.parts.includes(part) && SURVEY_CODES.ratings.includes(value),
+    ),
+  );
+
+  table("parent_survey_responses").push({
+    id: nextId("parent_survey_responses"),
+    season: Number(p.season) || new Date().getFullYear(),
+    answered_on: now().slice(0, 10),
+    rating,
+    ratings,
+    best: text(p.best),
+    improve: text(p.improve),
+    suggestion: text(p.suggestion),
+    stay: pick(p.stay, SURVEY_CODES.stay),
+    category: pick(p.category, SURVEY_CODES.category),
+  });
+  persist();
+  return null;
+}
+
 const RPC = {
   staff_members: () => DEMO_STAFF,
   my_staff_access: () => [{ can_view_health: true }],
   create_student_enrollment: createStudentEnrollment,
   public_enrollment_form: publicEnrollmentForm,
   public_enrollment_submit: publicEnrollmentSubmit,
+  public_survey_submit: publicSurveySubmit,
   public_trial_options: trialOptions,
   public_category_locations: categoryLocations,
   public_register: publicRegister,

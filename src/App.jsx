@@ -16,6 +16,7 @@ const Benefits = lazyPage(() => import("./pages/Benefits"));
 const Landing = lazyPage(() => import("./pages/Landing"));
 const PublicRegistration = lazyPage(() => import("./pages/PublicRegistration"));
 const CoachSession = lazyPage(() => import("./pages/CoachSession"));
+const ParentSurvey = lazyPage(() => import("./pages/ParentSurvey"));
 const EnrollmentForm = lazyPage(() => import("./pages/EnrollmentForm"));
 
 const Layout = lazyPage(() => import("./admin/layout/Layout"));
@@ -66,6 +67,9 @@ export default function App() {
             path="/experimental"
             element={<PublicRegistration />}
           />
+
+          {/* Pesquisa anônima dos pais (link mandado no grupo) */}
+          <Route path="/pesquisa" element={<ParentSurvey />} />
 
           {/* Professores: presença das experimentais (link sem login) */}
           <Route
