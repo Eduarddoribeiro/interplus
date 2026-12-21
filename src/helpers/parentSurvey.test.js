@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatAverage, summarizeSurvey, surveyComments } from "./parentSurvey";
-import { surveyClosed } from "../constants/parentSurvey";
+import { OFFICE_SURVEY, OFFICE_SURVEY_PARTS, isSurveyClosed, surveyClosed } from "../constants/parentSurvey";
 
 const row = (fields) => ({
   answered_on: "2026-12-18",
@@ -78,6 +78,29 @@ describe("surveyComments", () => {
     expect(surveyComments(rows, { category: "sub11" })).toHaveLength(1);
     expect(surveyComments(rows, { search: "COMUNICACAO" })[0].answers[0].key).toBe("improve");
     expect(surveyComments(rows, { search: "piscina" })).toHaveLength(0);
+  });
+});
+
+describe("pesquisa da secretaria", () => {
+  it("conta as partes do atendimento", () => {
+    const summary = summarizeSurvey(
+      [row({ ratings: { speed: "improve", courtesy: "great" } }), row({ ratings: { speed: "improve" } })],
+      OFFICE_SURVEY_PARTS,
+    );
+    expect(summary.parts).toHaveLength(OFFICE_SURVEY_PARTS.length);
+    expect(summary.parts[0].value).toBe("speed");
+    expect(summary.parts[0].counts.improve).toBe(2);
+  });
+
+  it("comentários só da pergunta dela", () => {
+    const rows = [row({ improve: "Responder mais rápido", best: "não existe nesta pesquisa" })];
+    const list = surveyComments(rows, { questions: OFFICE_SURVEY.questions });
+    expect(list[0].answers.map((item) => item.key)).toEqual(["improve"]);
+  });
+
+  it("fica aberta até 10/01/2027", () => {
+    expect(isSurveyClosed(OFFICE_SURVEY, new Date("2026-12-24T09:00:00-03:00"))).toBe(false);
+    expect(isSurveyClosed(OFFICE_SURVEY, new Date("2027-01-11T00:00:01-03:00"))).toBe(true);
   });
 });
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import { lazyPage } from "./helpers/lazyPage";
+import { OFFICE_SURVEY, SCHOOL_SURVEY } from "./constants/parentSurvey";
 
 // Na demonstração a raiz abre direto o painel (a landing é da escola real)
 const isDemo = import.meta.env.VITE_DEMO === "1";
@@ -70,7 +71,8 @@ export default function App() {
           />
 
           {/* Pesquisa anônima dos pais (link mandado no grupo) */}
-          <Route path="/pesquisa" element={<ParentSurvey />} />
+          <Route path="/pesquisa" element={<ParentSurvey survey={SCHOOL_SURVEY} />} />
+          <Route path="/pesquisa/secretaria" element={<ParentSurvey survey={OFFICE_SURVEY} />} />
 
           {/* Professores: presença das experimentais (link sem login) */}
           <Route

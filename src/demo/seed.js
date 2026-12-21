@@ -773,6 +773,38 @@ export function buildSeed() {
     };
   });
 
+  // Pesquisa da secretaria: menos respostas, como na vida real
+  const OFFICE_KEYS = ["speed", "solving", "enrollment", "information", "billing", "courtesy"];
+  const OFFICE_TEXTS = [
+    "Responder o WhatsApp mais rápido no fim de semana.",
+    "Mandar o boleto antes do vencimento.",
+    "Avisar no grupo quando muda o local do jogo.",
+    null,
+    null,
+  ];
+  const office_survey_responses = Array.from({ length: 9 }, (_, index) => {
+    const rating = surveyPick([5, 5, 4, 4, 4, 3]);
+    const withContact = index === 4;
+    return {
+      id: crypto.randomUUID(),
+      season: SURVEY_SEASON,
+      answered_on: iso(daysFromToday(-Math.floor(index / 3))),
+      rating,
+      ratings: Object.fromEntries(
+        OFFICE_KEYS.filter(() => surveyRand() > 0.25).map((part) => [
+          part,
+          part === "speed" || part === "billing"
+            ? surveyPick(["improve", "good", "good", "great"])
+            : surveyPick(["good", "great", "great"]),
+        ]),
+      ),
+      improve: surveyPick(OFFICE_TEXTS),
+      category: surveyPick(["sub09", "sub11", null]),
+      contact_name: withContact ? `${surveyPick(ADULT_NAMES)} ${surveyPick(SURNAMES)}` : null,
+      contact_phone: withContact ? "00987654321" : null,
+    };
+  });
+
   return {
     units,
     locations,
@@ -797,5 +829,6 @@ export function buildSeed() {
     enrollment_invites,
     staff_tasks,
     parent_survey_responses,
+    office_survey_responses,
   };
 }
