@@ -7,20 +7,11 @@ import { toast } from "../components/common/Toaster";
 import { Button, Dialog, DialogActions, Panel, Tabs, buttonClass, inputClass } from "../ui";
 
 import { deleteSurveyResponse, getSurveyResponses } from "../../services/parentSurvey";
-import {
-  SURVEY_CATEGORY,
-  SURVEY_CLOSES_AT,
-  SURVEY_QUESTIONS,
-  SURVEY_SCALE,
-  SURVEY_SEASON,
-  surveyClosed,
-} from "../../constants/parentSurvey";
+import { SURVEYS, SURVEY_CATEGORY, SURVEY_SCALE, isSurveyClosed } from "../../constants/parentSurvey";
 import { formatAverage, summarizeSurvey, surveyComments } from "../../helpers/parentSurvey";
 import { createWhatsAppUrl } from "../../helpers/contactPresentation";
 import { formatPhone } from "../../helpers/phoneHelpers";
 import { errorMessage } from "../../helpers/errorMessage";
-
-const SURVEY_URL = `${window.location.origin}/pesquisa`;
 
 const TABS = [
   { value: "comentarios", label: "Comentários" },
@@ -40,7 +31,6 @@ const SCALE_ORDER = ["improve", "good", "great"];
 
 const labelOf = (list, value) => list.find((item) => item.value === value)?.label ?? "";
 const formatDay = (iso) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "");
-const closesOn = formatDay(SURVEY_CLOSES_AT.slice(0, 10));
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 const chipClass = (selected) =>
@@ -65,6 +55,9 @@ function Bar({ value, total, label }) {
   );
 }
 
+const surveyOf = (key) => SURVEYS.find((item) => item.key === key) ?? SURVEYS[0];
+const emptyState = () => Object.fromEntries(SURVEYS.map((item) => [item.key, { rows: [], loading: true, error: "" }]));
+
 // Linha de dados de uma resposta: dia, nota, categoria, se continua
 function responseMeta(row) {
   return [
@@ -77,12 +70,12 @@ function responseMeta(row) {
     .join(", ");
 }
 
-function Answers({ answers }) {
+function Answers({ answers, questions }) {
   return (
     <dl className="mt-2 space-y-2">
       {answers.map(({ key, text }) => (
         <div key={key}>
-          <dt className="text-xs font-medium text-muted">{labelOf(SURVEY_QUESTIONS, key)}</dt>
+          <dt className="text-xs font-medium text-muted">{labelOf(questions, key)}</dt>
           <dd className="whitespace-pre-line break-words text-sm text-ink">{text}</dd>
         </div>
       ))}
@@ -90,16 +83,25 @@ function Answers({ answers }) {
   );
 }
 
+function ContactCount({ count }) {
+  return (
+    <p className="mt-5 border-t border-line pt-4 text-sm">
+      <span className="font-semibold tabular-nums">{count}</span>{" "}
+      {count === 1 ? "família pediu" : "famílias pediram"} para a escola entrar em contato.
+    </p>
+  );
+}
+
 /*
- * Pesquisa dos pais (/pesquisa): resultado do ano. Nota geral, cada
- * parte avaliada, quem continua em 2027, os comentários com busca e
- * a lista de quem escolheu deixar o contato.
+ * Pesquisas dos pais: resultado do ano, da escola (/pesquisa) ou da
+ * secretaria (/pesquisa/secretaria), escolhida no topo (?pesquisa=).
+ * Nota geral, cada parte avaliada, quem continua no ano seguinte (só a
+ * da escola), os comentários com busca e quem deixou o contato.
  */
 export default function ParentSurveyResults() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [surveyKey, setSurveyKey] = useState(() => surveyOf(searchParams.get("pesquisa")).key);
+  const [data, setData] = useState(emptyState);
   const [tab, setTab] = useState(() => (searchParams.get("aba") === "contato" ? "contato" : "comentarios"));
   const [question, setQuestion] = useState("");
   const [category, setCategory] = useState("");
@@ -107,9 +109,24 @@ export default function ParentSurveyResults() {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  const survey = surveyOf(surveyKey);
+  const { rows, loading, error } = data[surveyKey];
+  const surveyUrl = `${window.location.origin}${survey.path}`;
+  const closesOn = formatDay(survey.closesAt.slice(0, 10));
+
   useEffect(() => {
-    setSearchParams(tab === "comentarios" ? {} : { aba: tab }, { replace: true });
-  }, [tab, setSearchParams]);
+    const params = {};
+    if (surveyKey !== SURVEYS[0].key) params.pesquisa = surveyKey;
+    if (tab !== "comentarios") params.aba = tab;
+    setSearchParams(params, { replace: true });
+  }, [surveyKey, tab, setSearchParams]);
+
+  function chooseSurvey(key) {
+    setSurveyKey(key);
+    setQuestion("");
+    setSearch("");
+    setCategory("");
+  }
 
   useEffect(() => {
     load();
@@ -122,31 +139,35 @@ export default function ParentSurveyResults() {
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
 
-  async function load() {
-    try {
-      setError("");
-      setRows(await getSurveyResponses(SURVEY_SEASON));
-    } catch (err) {
-      console.error("Erro ao carregar a pesquisa:", err);
-      setError(errorMessage(err, "Não foi possível carregar as respostas."));
-    } finally {
-      setLoading(false);
-    }
+  // Carrega as duas pesquisas, cada uma por si: se uma falhar, a outra aparece
+  function load() {
+    SURVEYS.forEach(async (item) => {
+      const update = (fields) => setData((current) => ({ ...current, [item.key]: { ...current[item.key], ...fields } }));
+      try {
+        update({ rows: await getSurveyResponses(item), error: "", loading: false });
+      } catch (err) {
+        console.error(`Erro ao carregar a pesquisa (${item.key}):`, err);
+        update({ error: errorMessage(err, "Não foi possível carregar as respostas."), loading: false });
+      }
+    });
   }
+
+  const setRows = (change) =>
+    setData((current) => ({ ...current, [surveyKey]: { ...current[surveyKey], rows: change(current[surveyKey].rows) } }));
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(SURVEY_URL);
+      await navigator.clipboard.writeText(surveyUrl);
       toast("Link da pesquisa copiado.", { type: "success" });
     } catch {
-      toast(`Não deu para copiar. O link é ${SURVEY_URL}`);
+      toast(`Não deu para copiar. O link é ${surveyUrl}`);
     }
   }
 
   async function confirmDelete() {
     try {
       setDeleting(true);
-      await deleteSurveyResponse(toDelete.id);
+      await deleteSurveyResponse(survey, toDelete.id);
       setRows((current) => current.filter((row) => row.id !== toDelete.id));
       setToDelete(null);
       toast("Resposta apagada.", { type: "success" });
@@ -158,9 +179,12 @@ export default function ParentSurveyResults() {
     }
   }
 
-  const summary = useMemo(() => summarizeSurvey(rows), [rows]);
-  const comments = useMemo(() => surveyComments(rows, { question, category, search }), [rows, question, category, search]);
-  const closed = surveyClosed();
+  const summary = useMemo(() => summarizeSurvey(rows, survey.parts), [rows, survey]);
+  const comments = useMemo(
+    () => surveyComments(rows, { question, category, search, questions: survey.questions }),
+    [rows, question, category, search, survey],
+  );
+  const closed = isSurveyClosed(survey);
 
   const status = closed ? `Encerrada em ${closesOn}.` : `Aberta até ${closesOn}.`;
 
@@ -171,13 +195,13 @@ export default function ParentSurveyResults() {
         summary={
           loading
             ? ""
-            : `${plural(summary.total, "resposta", "respostas")} sobre ${SURVEY_SEASON}${
+            : `${survey.name}: ${plural(summary.total, "resposta", "respostas")} sobre ${survey.season}${
                 summary.lastAnswer ? `, a última em ${formatDay(summary.lastAnswer)}` : ""
               }. ${status}`
         }
         actions={
           <>
-            <a href="/pesquisa" target="_blank" rel="noreferrer" className={buttonClass("quiet")}>
+            <a href={survey.path} target="_blank" rel="noreferrer" className={buttonClass("quiet")}>
               <ExternalLink size={16} aria-hidden="true" />
               Ver a pesquisa
             </a>
@@ -188,6 +212,33 @@ export default function ParentSurveyResults() {
           </>
         }
       />
+
+      <div role="group" aria-label="Pesquisa" className="flex gap-1.5 overflow-x-auto">
+        {SURVEYS.map((item) => {
+          const state = data[item.key];
+          const itemSummary = summarizeSurvey(state.rows, item.parts);
+          const detail = state.loading
+            ? ""
+            : state.error
+              ? " · sem dados"
+              : ` · ${plural(itemSummary.total, "resposta", "respostas")}${
+                  itemSummary.total ? `, nota ${formatAverage(itemSummary.average)}` : ""
+                }`;
+
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={surveyKey === item.key}
+              onClick={() => chooseSurvey(item.key)}
+              className={chipClass(surveyKey === item.key)}
+            >
+              {item.name}
+              <span className={surveyKey === item.key ? "text-white/80" : "text-muted"}>{detail}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {loading && rows.length === 0 ? (
         <p role="status" className="py-12 text-center text-muted">
@@ -211,7 +262,7 @@ export default function ParentSurveyResults() {
         </Panel>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className={`grid gap-4 ${survey.hasStay ? "lg:grid-cols-2" : ""}`}>
             <Panel className="p-5">
               <h2 className="font-semibold">Nota geral</h2>
               <p className="mt-2 font-display text-5xl font-semibold leading-none tabular-nums">
@@ -223,10 +274,12 @@ export default function ParentSurveyResults() {
                   <Bar key={value} label={`Nota ${value}`} value={summary.ratings[value]} total={summary.total} />
                 ))}
               </div>
+              {!survey.hasStay && <ContactCount count={summary.contacts.length} />}
             </Panel>
 
+            {survey.hasStay && (
             <Panel className="p-5">
-              <h2 className="font-semibold">Continua em {SURVEY_SEASON + 1}?</h2>
+              <h2 className="font-semibold">Continua em {survey.season + 1}?</h2>
               <p className="mt-1 text-sm text-muted">
                 {summary.stayAnswered === summary.total
                   ? "Todos responderam."
@@ -237,16 +290,14 @@ export default function ParentSurveyResults() {
                   <Bar key={item.value} label={item.label} value={summary.stay[item.value]} total={summary.stayAnswered} />
                 ))}
               </div>
-              <p className="mt-5 border-t border-line pt-4 text-sm">
-                <span className="font-semibold tabular-nums">{summary.contacts.length}</span>{" "}
-                {summary.contacts.length === 1 ? "família pediu" : "famílias pediram"} para a escola entrar em contato.
-              </p>
+              <ContactCount count={summary.contacts.length} />
             </Panel>
+            )}
           </div>
 
           <Panel className="p-5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
-              <h2 className="font-semibold">Cada parte da escola</h2>
+              <h2 className="font-semibold">{survey.partsHeading}</h2>
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legenda">
                 {SCALE_ORDER.map((value) => (
                   <li key={value} className="inline-flex items-center gap-1.5">
@@ -298,8 +349,9 @@ export default function ParentSurveyResults() {
           {tab === "comentarios" ? (
             <div className="space-y-3">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+                {survey.questions.length > 1 && (
                 <div role="group" aria-label="Pergunta" className="flex gap-1.5 overflow-x-auto">
-                  {[{ value: "", label: "Todas" }, ...SURVEY_QUESTIONS].map((item) => (
+                  {[{ value: "", label: "Todas" }, ...survey.questions].map((item) => (
                     <button
                       key={item.value || "todas"}
                       type="button"
@@ -311,6 +363,7 @@ export default function ParentSurveyResults() {
                     </button>
                   ))}
                 </div>
+                )}
                 <div className="flex flex-1 gap-2">
                   <label className="relative min-w-0 flex-1">
                     <span className="sr-only">Buscar nos comentários</span>
@@ -319,7 +372,7 @@ export default function ParentSurveyResults() {
                       type="search"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Buscar: horário, uniforme…"
+                      placeholder={survey.searchPlaceholder}
                       className={`${inputClass} pl-9`}
                     />
                   </label>
@@ -360,7 +413,7 @@ export default function ParentSurveyResults() {
                           <Trash2 size={16} aria-hidden="true" />
                         </Button>
                       </div>
-                      <Answers answers={answers} />
+                      <Answers answers={answers} questions={survey.questions} />
                     </li>
                   ))}
                 </Panel>
@@ -374,7 +427,7 @@ export default function ParentSurveyResults() {
           ) : (
             <Panel as="ul" className="overflow-hidden">
               {summary.contacts.map((row) => {
-                const answers = SURVEY_QUESTIONS.filter((item) => row[item.value]).map((item) => ({
+                const answers = survey.questions.filter((item) => row[item.value]).map((item) => ({
                   key: item.value,
                   text: row[item.value],
                 }));
@@ -408,7 +461,7 @@ export default function ParentSurveyResults() {
                         </Button>
                       </div>
                     </div>
-                    {answers.length > 0 && <Answers answers={answers} />}
+                    {answers.length > 0 && <Answers answers={answers} questions={survey.questions} />}
                   </li>
                 );
               })}

@@ -8,13 +8,13 @@ const countBy = (rows, read, values) =>
  * Só conta; quem deixou contato aparece em `contacts`, o resto
  * continua sem nome.
  */
-export function summarizeSurvey(rows) {
+export function summarizeSurvey(rows, surveyParts = SURVEY_PARTS) {
   const total = rows.length;
   const ratingSum = rows.reduce((sum, row) => sum + row.rating, 0);
   const scale = SURVEY_SCALE.map((item) => item.value);
 
   // Cada parte: quantos deram cada conceito; a com mais "melhorar" primeiro
-  const parts = SURVEY_PARTS.map((part) => {
+  const parts = surveyParts.map((part) => {
     const counts = countBy(rows, (row) => row.ratings?.[part.value], scale);
     const answered = scale.reduce((sum, value) => sum + counts[value], 0);
     return { ...part, counts, answered };
@@ -47,8 +47,11 @@ const normalize = (text) =>
  * `question` limita a uma pergunta; `search` procura sem acento e
  * sem diferenciar maiúsculas.
  */
-export function surveyComments(rows, { question = "", search = "", category = "" } = {}) {
-  const keys = question ? [question] : SURVEY_QUESTIONS.map((item) => item.value);
+export function surveyComments(
+  rows,
+  { question = "", search = "", category = "", questions = SURVEY_QUESTIONS } = {},
+) {
+  const keys = question ? [question] : questions.map((item) => item.value);
   const term = normalize(search.trim());
 
   return rows

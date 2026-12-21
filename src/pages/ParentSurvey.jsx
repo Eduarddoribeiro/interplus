@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Lock } from "lucide-react";
 
-import { submitParentSurvey } from "../services/parentSurvey";
+import { submitSurvey } from "../services/parentSurvey";
 import {
+  SCHOOL_SURVEY,
   SURVEY_CATEGORY,
-  SURVEY_PARTS,
   SURVEY_SCALE,
-  SURVEY_SEASON,
   SURVEY_STAY,
   SURVEY_TEXT_MAX,
-  surveyClosed,
+  isSurveyClosed,
 } from "../constants/parentSurvey";
 import { errorMessage } from "../helpers/errorMessage";
 import { maskPhone } from "../helpers/enrollmentForm";
 import { BRAND } from "../constants/brand";
-
-// Só lembra neste aparelho que já respondeu; não identifica ninguém
-const SENT_KEY = `pesquisa-pais-${SURVEY_SEASON}-enviada`;
 
 const emptyForm = () => ({
   rating: 0,
@@ -46,17 +42,18 @@ const textareaClass =
 
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-function readSent() {
+// Só lembra neste aparelho que já respondeu; não identifica ninguém
+function readSent(key) {
   try {
-    return window.localStorage.getItem(SENT_KEY) === "1";
+    return window.localStorage.getItem(key) === "1";
   } catch {
     return false;
   }
 }
 
-function markSent() {
+function markSent(key) {
   try {
-    window.localStorage.setItem(SENT_KEY, "1");
+    window.localStorage.setItem(key, "1");
   } catch {
     // Sem localStorage (aba anônima): só não lembra
   }
@@ -120,12 +117,14 @@ function TextQuestion({ id, label, placeholder, value, onChange }) {
 }
 
 /*
- * Pesquisa anônima dos pais sobre o ano (link mandado no grupo da
- * escola). Sem login e sem nome ou telefone: só a nota é obrigatória.
+ * Pesquisa anônima dos pais (link mandado no grupo da escola): a da
+ * escola (/pesquisa) ou a da secretaria (/pesquisa/secretaria), conforme
+ * `survey`. Sem login e sem nome ou telefone: só a nota é obrigatória.
  */
-export default function ParentSurvey() {
+export default function ParentSurvey({ survey = SCHOOL_SURVEY }) {
+  const season = survey.season;
   const [form, setForm] = useState(emptyForm);
-  const [alreadySent, setAlreadySent] = useState(readSent);
+  const [alreadySent, setAlreadySent] = useState(() => readSent(survey.sentKey));
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [missingRating, setMissingRating] = useState(false);
@@ -133,11 +132,11 @@ export default function ParentSurvey() {
   const [contactErrors, setContactErrors] = useState({});
   const [sentWithContact, setSentWithContact] = useState(false);
   // Depois da data de encerramento o link só agradece
-  const [closed] = useState(() => surveyClosed());
+  const [closed] = useState(() => isSurveyClosed(survey));
 
   useEffect(() => {
-    document.title = `Pesquisa dos pais ${SURVEY_SEASON} | ${BRAND.shortName}`;
-  }, []);
+    document.title = `${survey.pageTitle} | ${BRAND.shortName}`;
+  }, [survey]);
 
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
@@ -172,19 +171,17 @@ export default function ParentSurvey() {
 
     try {
       setSending(true);
-      await submitParentSurvey({
-        season: SURVEY_SEASON,
+      await submitSurvey(survey, {
+        season,
         rating: form.rating,
         ratings,
-        best: form.best,
-        improve: form.improve,
-        suggestion: form.suggestion,
-        stay: form.stay || null,
+        ...Object.fromEntries(survey.textQuestions.map((item) => [item.value, form[item.value]])),
+        ...(survey.hasStay ? { stay: form.stay || null } : {}),
         category: form.category || null,
         contact: wantsContact ? { name: form.contactName.trim(), phone: digits(form.contactPhone) } : null,
       });
       setSentWithContact(wantsContact);
-      markSent();
+      markSent(survey.sentKey);
       setSent(true);
       setForm(emptyForm());
       window.scrollTo({ top: 0 });
@@ -208,13 +205,13 @@ export default function ParentSurvey() {
           <img src={BRAND.logoWhite} alt={BRAND.logoAlt} width={112} height={46} className="h-auto w-24" />
 
           <h1 className="mt-5 font-display text-[2.6rem] font-semibold leading-[0.9]">
-            Como foi {SURVEY_SEASON} para a sua família?
+            {survey.heading}
           </h1>
 
           {!closed && (
             <p className="mt-3 flex gap-2 text-[15px] leading-snug">
               <Lock size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-              Leva uns 2 minutos e é anônima. Só no final, se você quiser, pode deixar seu contato para a escola falar com
+              {survey.intro} Só no final, se você quiser, pode deixar seu contato para a escola falar com
               você.
             </p>
           )}
@@ -225,10 +222,10 @@ export default function ParentSurvey() {
         {closed && !sent ? (
           <div role="status" className="rounded-xl border border-line bg-white p-6 text-center">
             <CheckCircle2 size={36} aria-hidden="true" className="mx-auto text-ok" />
-            <p className="mt-3 text-lg font-semibold">A pesquisa de {SURVEY_SEASON} foi encerrada.</p>
+            <p className="mt-3 text-lg font-semibold">{survey.closedText}</p>
             <p className="mt-1 text-sm text-muted">
               Obrigado a todas as famílias que responderam. A coordenação está lendo cada resposta e vai contar no grupo
-              o que muda em {SURVEY_SEASON + 1}.
+              o que muda em {season + 1}.
             </p>
           </div>
         ) : sent || alreadySent ? (
@@ -241,7 +238,7 @@ export default function ParentSurvey() {
               <p className="mt-1 text-sm text-muted">A coordenação vai falar com você pelo WhatsApp.</p>
             )}
             <p className="mt-1 text-sm text-muted">
-              A coordenação lê todas as respostas antes de planejar {SURVEY_SEASON + 1}. Depois contamos no grupo o
+              A coordenação lê todas as respostas antes de planejar {season + 1}. Depois contamos no grupo o
               que vai mudar.
             </p>
             <button
@@ -257,7 +254,7 @@ export default function ParentSurvey() {
           <form onSubmit={handleSubmit} noValidate className="space-y-8">
             <Question
               id="nota"
-              title={`De 1 a 5, que nota você dá para a escola em ${SURVEY_SEASON}?`}
+              title={survey.ratingTitle}
               hint="1 = muito insatisfeito, 5 = muito satisfeito"
             >
               <div role="group" aria-labelledby="nota" className="flex gap-2">
@@ -290,9 +287,9 @@ export default function ParentSurvey() {
               )}
             </Question>
 
-            <Question id="partes" title="Como você avalia cada parte?" hint="Pule o que não souber dizer.">
+            <Question id="partes" title={survey.partsTitle} hint="Pule o que não souber dizer.">
               <div className="divide-y divide-line">
-                {SURVEY_PARTS.map((part) => (
+                {survey.parts.map((part) => (
                   <div key={part.value} className="space-y-2 py-3 first:pt-0">
                     <p className="text-[15px] font-medium">{part.label}</p>
                     <Choices
@@ -306,38 +303,27 @@ export default function ParentSurvey() {
               </div>
             </Question>
 
-            <TextQuestion
-              id="pesquisa-melhor"
-              label={`O que mais funcionou em ${SURVEY_SEASON}?`}
-              placeholder="Ex.: os treinos, o cuidado dos professores, os jogos"
-              value={form.best}
-              onChange={(value) => set("best", value)}
-            />
-
-            <TextQuestion
-              id="pesquisa-melhorar"
-              label={`O que você mudaria para ${SURVEY_SEASON + 1}?`}
-              placeholder="Horários, comunicação, uniforme, jogos, o que vier à cabeça"
-              value={form.improve}
-              onChange={(value) => set("improve", value)}
-            />
-
-            <TextQuestion
-              id="pesquisa-sugestao"
-              label="Quer deixar uma sugestão ou recado?"
-              placeholder="Opcional"
-              value={form.suggestion}
-              onChange={(value) => set("suggestion", value)}
-            />
-
-            <Question id="continua" title={`Seu filho deve continuar em ${SURVEY_SEASON + 1}?`}>
-              <Choices
-                label={`Seu filho deve continuar em ${SURVEY_SEASON + 1}?`}
-                options={SURVEY_STAY}
-                value={form.stay}
-                onChange={(value) => set("stay", value)}
+            {survey.textQuestions.map((item) => (
+              <TextQuestion
+                key={item.value}
+                id={`pesquisa-${item.value}`}
+                label={item.label}
+                placeholder={item.placeholder}
+                value={form[item.value]}
+                onChange={(value) => set(item.value, value)}
               />
-            </Question>
+            ))}
+
+            {survey.hasStay && (
+              <Question id="continua" title={`Seu filho deve continuar em ${season + 1}?`}>
+                <Choices
+                  label={`Seu filho deve continuar em ${season + 1}?`}
+                  options={SURVEY_STAY}
+                  value={form.stay}
+                  onChange={(value) => set("stay", value)}
+                />
+              </Question>
+            )}
 
             <Question
               id="categoria"

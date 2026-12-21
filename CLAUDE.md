@@ -36,6 +36,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/aula/:token` | Lista de presença do professor (`CoachSession.jsx`, via RPCs `coach_*`) |
 | `/matricula/:token` | Ficha de matrícula que a família preenche (`EnrollmentForm.jsx`, via RPCs `public_enrollment_*`) |
 | `/pesquisa` | Pesquisa anônima dos pais sobre o ano (`ParentSurvey.jsx`, via RPC `public_survey_submit`); fecha sozinha em `SURVEY_CLOSES_AT` |
+| `/pesquisa/secretaria` | Pesquisa anônima da secretaria (mesma tela, config `OFFICE_SURVEY`, via RPC `public_office_survey_submit`); fecha em `OFFICE_SURVEY_CLOSES_AT` |
 | `/beneficios` | Clube de benefícios (projeto original do repositório) |
 | `/admin/login` | Login do painel |
 | `/admin` | Visão geral (pendências, agenda, retornos, resultado do mês) |
@@ -51,7 +52,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/admin/tarefas` | Tarefas da equipe: quadro A fazer (por prazo) / Fazendo / Feito, com criação rápida (`?quem=minhas`, `?prazo=atrasadas\|hoje`) |
 | `/admin/events`, `/admin/events/:id` | Eventos (Taça Gaúcha e rodadas, passeios, copas) |
 | `/admin/reports` | Relatórios |
-| `/admin/pesquisa` | Resultado da pesquisa dos pais (nota, partes, se continua, comentários com busca, quem pediu contato) |
+| `/admin/pesquisa` | Resultado das pesquisas dos pais, com seletor Escola / Secretaria no topo (`?pesquisa=secretaria`), cada um com nº de respostas e nota: nota, partes, se continua (só escola), comentários com busca, quem pediu contato |
 | `/admin/administration/*` | Unidades, locais, modalidades, categorias, turmas e horários |
 
 ## Estrutura
@@ -200,6 +201,7 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - Pós-matrícula, próximas fases: envio ao Sogni (depende das respostas do fornecedor). Saúde só para a coordenação: aplicar `20261107120000_saude_coordenacao.sql` com os e-mails certos.
 - Tarefas: aplicar `20261126120000_tarefas_dias_uteis.sql` antes de publicar a opção "Dias úteis".
 - Pesquisa dos pais 2026: SQL aplicado e conferido em 2026-12-18. Fecha em 23/12; para a de 2027, trocar `SURVEY_SEASON` e `SURVEY_CLOSES_AT` em `constants/parentSurvey.js`. O encerramento é só na tela: o banco ainda aceita envio direto pela função.
+- Pesquisa da secretaria 2026: SQL `20261221120000_pesquisa_secretaria.sql` ainda NÃO aplicado. Aplicar e conferir antes de mandar o link (depois de 23/12). Fecha em 10/01/2027 (`OFFICE_SURVEY_CLOSES_AT`).
 - Migração do funil (ver acima).
 - Limpeza técnica:
   - remover da Vercel as variáveis antigas da integração de WhatsApp;
@@ -251,3 +253,4 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - 2026-11-26: Tarefas voltam a ser quadro (A fazer / Fazendo / Feito), mantendo a criação rápida, o concluir num toque e a coluna A fazer separada por prazo. Feito mostra as 5 mais recentes. Sem SQL.
 - 2026-12-18: pesquisa anônima dos pais (`/pesquisa`): nota de 1 a 5 (única obrigatória), avaliação de cinco partes da escola, três respostas abertas, se continua no ano seguinte e categoria opcional. Anônima por padrão: no fim, quem quiser deixa nome e WhatsApp para a escola falar com ela (aviso claro na tela de que a resposta deixa de ser anônima; nunca gravar dado que identifique sem essa escolha). Sem ligação com contatos; o banco guarda só o dia, sem hora. O público grava só pela função `public_survey_submit`; a equipe lê e apaga. O ano fica em `constants/parentSurvey.js`. SQL `20261218120000_pesquisa_pais.sql`.
 - 2026-12-18: tela "Pesquisa dos pais" no painel (`/admin/pesquisa`, item no menu): nota média e por nota, cada parte da escola (a com mais "melhorar" primeiro), quem continua no ano seguinte, comentários com filtro por pergunta, categoria e busca sem acento, aba "Pediram contato" com WhatsApp, e apagar resposta (teste ou repetida) com confirmação. A pesquisa pública mostra "encerrada" depois de `SURVEY_CLOSES_AT`. A demo tem 18 respostas fictícias. Sem SQL.
+- 2026-12-21: pesquisa da secretaria (`/pesquisa/secretaria`), para mandar depois que a dos pais fechar: nota de 1 a 5 para a secretaria, seis partes do atendimento (rapidez no WhatsApp, resolver o que precisou, matrícula e experimental, informações, mensalidade e cobrança, educação), uma pergunta aberta, categoria e contato opcional. Mesma tela da pesquisa dos pais, agora configurada por `SCHOOL_SURVEY` / `OFFICE_SURVEY` em `constants/parentSurvey.js`. Tabela e função próprias (`office_survey_responses`, `public_office_survey_submit`), sem alterar a primeira. No painel, seletor Escola / Secretaria com nº de respostas e nota de cada. Demo com 9 respostas fictícias. SQL `20261221120000_pesquisa_secretaria.sql`.

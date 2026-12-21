@@ -1,12 +1,13 @@
 import { supabase } from "../lib/supabase";
 
-/**
- * Pesquisa dos pais. O público não lê a tabela de respostas:
- * só grava pela função public_survey_submit. Nome e WhatsApp só
- * chegam quando a família escolhe deixar o contato.
+/*
+ * Pesquisas dos pais (escola e secretaria). `survey` é uma das
+ * configurações de constants/parentSurvey.js. O público não lê as
+ * tabelas de respostas: só grava pela função de cada pesquisa. Nome e
+ * WhatsApp só chegam quando a família escolhe deixar o contato.
  */
-export async function submitParentSurvey(payload) {
-  const { error } = await supabase.rpc("public_survey_submit", { p: payload });
+export async function submitSurvey(survey, payload) {
+  const { error } = await supabase.rpc(survey.rpc, { p: payload });
 
   if (error) {
     // Mensagens da função vêm em português
@@ -18,11 +19,11 @@ export async function submitParentSurvey(payload) {
 /**
  * Painel: todas as respostas do ano (a equipe lê pelo is_staff()).
  */
-export async function getSurveyResponses(season) {
+export async function getSurveyResponses(survey) {
   const { data, error } = await supabase
-    .from("parent_survey_responses")
-    .select("id, answered_on, rating, ratings, best, improve, suggestion, stay, category, contact_name, contact_phone")
-    .eq("season", season)
+    .from(survey.table)
+    .select(survey.columns)
+    .eq("season", survey.season)
     .order("answered_on", { ascending: false });
 
   if (error) throw error;
@@ -32,7 +33,7 @@ export async function getSurveyResponses(season) {
 /**
  * Painel: apaga uma resposta (teste ou envio repetido). Não há desfazer.
  */
-export async function deleteSurveyResponse(id) {
-  const { error } = await supabase.from("parent_survey_responses").delete().eq("id", id);
+export async function deleteSurveyResponse(survey, id) {
+  const { error } = await supabase.from(survey.table).delete().eq("id", id);
   if (error) throw error;
 }
