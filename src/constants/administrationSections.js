@@ -5,7 +5,8 @@ import {
   MapPin,
   Users,
   ShieldCheck,
-  GraduationCap
+  GraduationCap,
+  Store
 } from "lucide-react";
 import { ROUTES } from "./routes";
 
@@ -48,6 +49,14 @@ export const ADMINISTRATION_SECTIONS = [
     description: "Ginásios e arenas, com o endereço que os pais veem no formulário.",
     icon: MapPin,
     path: ROUTES.LOCATIONS,
+    enabled: true,
+  },
+  {
+    id: "partners",
+    title: "Parceiros",
+    description: "Lojas com desconto que as famílias veem no Portal da Família.",
+    icon: Store,
+    path: ROUTES.PARTNERS,
     enabled: true,
   },
   {

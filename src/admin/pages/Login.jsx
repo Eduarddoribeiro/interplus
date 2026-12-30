@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { signIn } from "../../services/auth";
 import { isDemo, supabase } from "../../lib/supabase";
+import { isFamilySession } from "../../helpers/familyPortal";
 import { Button, inputClass } from "../ui";
 import { errorMessage } from "../../helpers/errorMessage";
 import { BRAND } from "../../constants/brand";
@@ -44,7 +45,9 @@ export default function Login() {
   // Quem já está logado vai direto para o painel, sem ver o formulário
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate("/admin", { replace: true });
+      // Responsável do Portal da Família logado não conta: senão o painel
+      // manda para cá e daqui volta para o painel, sem parar
+      if (data.session && !isFamilySession(data.session)) navigate("/admin", { replace: true });
       else setCheckingSession(false);
     });
   }, [navigate]);
