@@ -37,6 +37,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/matricula/:token` | Ficha de matrícula que a família preenche (`EnrollmentForm.jsx`, via RPCs `public_enrollment_*`) |
 | `/pesquisa` | Pesquisa anônima dos pais sobre o ano (`ParentSurvey.jsx`, via RPC `public_survey_submit`); fecha sozinha em `SURVEY_CLOSES_AT` |
 | `/beneficios` | Clube de benefícios (projeto original do repositório) |
+| `/familia` | Portal da Família: login do responsável pelo celular, carteirinha de cada filho e parceiros (`FamilyPortal.jsx`, via RPCs `family_*`) |
 | `/admin/login` | Login do painel |
 | `/admin` | Visão geral (pendências, agenda, retornos, resultado do mês) |
 | `/admin/contacts`, `/admin/contacts/:id` | Contatos e detalhes do contato |
@@ -52,7 +53,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/admin/events`, `/admin/events/:id` | Eventos (Taça Gaúcha e rodadas, passeios, copas) |
 | `/admin/reports` | Relatórios |
 | `/admin/pesquisa` | Resultado da pesquisa dos pais (nota, partes, se continua, comentários com busca, quem pediu contato) |
-| `/admin/administration/*` | Unidades, locais, modalidades, categorias, turmas e horários |
+| `/admin/administration/*` | Unidades, locais, modalidades, categorias, turmas, horários e parceiros do Portal da Família |
 
 ## Estrutura
 
@@ -121,6 +122,17 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - Número da camisa (`students.shirt_number`, único na escola toda, inclusive com quem saiu) e goleiro (`students.goalkeeper`). Linha recebe o próximo número depois do maior da linha; goleiro usa 1, 12, 23, 34... (de 11 em 11), e esses números nunca vão para a linha. A regra fica em `helpers/shirtNumbers.js` (com testes). O número aparece na ficha, na lista de alunos, na tabela do evento (com ordem por número) e na lista copiada.
 - Visão geral e menu: "Matrículas atrasadas" = alunos ativos com alguma pendência vencida (aba "Atrasadas" em Alunos).
 - Na aba Atrasadas, as 5 pendências viram uma grade com uma coluna fixa para cada uma (cabeçalho no computador, nome curto embaixo da caixa no celular; `short` em `STUDENT_TASKS`): vermelha = vencida, cinza = no prazo, verde = feita, traço = não se aplica. Tocar dá baixa (com Desfazer); a feita só desmarca se foi marcada nesta visita. A ordem da aba é fixada ao carregar, e o aluno que ficou em dia continua na lista até recarregar, para nada pular debaixo do dedo.
+
+### Portal da Família (fase 1, SQL não aplicado)
+
+- `/familia`: o responsável entra com o celular e um código de 6 dígitos no WhatsApp (Supabase Auth, phone OTP). Ninguém cria conta antes: o acesso nasce no primeiro login, e ele vê só os alunos ligados a um responsável com aquele celular (`guardians.phone`, comparado por `normalize_br_phone`). Pai e mãe entram cada um com o seu número, desde que os dois estejam na ficha.
+- O código só é enviado se o número estiver em alguma ficha, e a tela diz a mesma coisa nos dois casos (não revela quem existe). Quem envia é a Edge Function `supabase/functions/family-otp-whatsapp` (Send SMS hook do Supabase → Evolution API), com os segredos só no Supabase.
+- O responsável não lê nenhuma tabela: só `family_home()` (nome, categoria da última matrícula, camisa, goleiro, situação e foto) e `family_set_photo()`. Nada de saúde, documento ou financeiro.
+- Carteirinha: vermelha = aluno ativo; preto e branco = matrícula inativa (`students.status`). Sem QR: "Mostrar" abre em tela cheia com a data de hoje e o relógio andando, para o parceiro ver que não é print.
+- Foto da carteirinha: a família envia (reduzida no navegador para 640px), vai para o bucket privado `student-photos/<id do aluno>/` e o caminho fica em `students.card_photo_path`. `photo_url` continua sendo o link do Drive que veio do formulário.
+- Parceiros: tabela `partners`, cadastrados em Administração > Parceiros; os ativos são públicos. "Maiores descontos" só aparece com 4 ou mais parceiros.
+- Responsável logado não entra no painel: `ProtectedRoute` e o login do painel ignoram sessão de celular (`isFamilySession`).
+- Regras em `helpers/familyPortal.js` (com testes). Na demo, o código aparece na tela, e o login mostra o número de uma família fictícia com dois filhos.
 
 ### Tarefas da equipe
 
@@ -200,6 +212,7 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - Pós-matrícula, próximas fases: envio ao Sogni (depende das respostas do fornecedor). Saúde só para a coordenação: aplicar `20261107120000_saude_coordenacao.sql` com os e-mails certos.
 - Tarefas: aplicar `20261126120000_tarefas_dias_uteis.sql` antes de publicar a opção "Dias úteis".
 - Pesquisa dos pais 2026: SQL aplicado e conferido em 2026-12-18. Fecha em 23/12; para a de 2027, trocar `SURVEY_SEASON` e `SURVEY_CLOSES_AT` em `constants/parentSurvey.js`. O encerramento é só na tela: o banco ainda aceita envio direto pela função.
+- Portal da Família, fase 1: antes de aplicar `20261230120000_portal_familia.sql`, rodar a consulta 0 da verificação (regras antigas que liberam tabela para qualquer logado; com os pais logando, abririam os dados). Depois: ligar Phone no Supabase Auth, configurar o Send SMS hook com a Edge Function `family-otp-whatsapp` e os segredos da Evolution (número próprio para códigos), cadastrar os parceiros e corrigir os celulares que a verificação apontar.
 - Migração do funil (ver acima).
 - Limpeza técnica:
   - remover da Vercel as variáveis antigas da integração de WhatsApp;
@@ -251,3 +264,4 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - 2026-11-26: Tarefas voltam a ser quadro (A fazer / Fazendo / Feito), mantendo a criação rápida, o concluir num toque e a coluna A fazer separada por prazo. Feito mostra as 5 mais recentes. Sem SQL.
 - 2026-12-18: pesquisa anônima dos pais (`/pesquisa`): nota de 1 a 5 (única obrigatória), avaliação de cinco partes da escola, três respostas abertas, se continua no ano seguinte e categoria opcional. Anônima por padrão: no fim, quem quiser deixa nome e WhatsApp para a escola falar com ela (aviso claro na tela de que a resposta deixa de ser anônima; nunca gravar dado que identifique sem essa escolha). Sem ligação com contatos; o banco guarda só o dia, sem hora. O público grava só pela função `public_survey_submit`; a equipe lê e apaga. O ano fica em `constants/parentSurvey.js`. SQL `20261218120000_pesquisa_pais.sql`.
 - 2026-12-18: tela "Pesquisa dos pais" no painel (`/admin/pesquisa`, item no menu): nota média e por nota, cada parte da escola (a com mais "melhorar" primeiro), quem continua no ano seguinte, comentários com filtro por pergunta, categoria e busca sem acento, aba "Pediram contato" com WhatsApp, e apagar resposta (teste ou repetida) com confirmação. A pesquisa pública mostra "encerrada" depois de `SURVEY_CLOSES_AT`. A demo tem 18 respostas fictícias. Sem SQL.
+- 2026-12-30: Portal da Família, fase 1 (`/familia`): login do responsável pelo celular com código no WhatsApp, carteirinha de cada filho (vermelha ativa, preto e branco inativa, foto enviada pela família, tela cheia com data e relógio ao vivo) e parceiros com desconto (início no estilo "onde gastar", tipos, maiores descontos, folha com mapa, WhatsApp e Instagram). Parceiros cadastrados em Administração. Responsável logado não entra no painel (o login do painel entrava em loop). SQL `20261230120000_portal_familia.sql` e Edge Function `family-otp-whatsapp`, não aplicados.

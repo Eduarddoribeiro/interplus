@@ -490,6 +490,7 @@ export function buildSeed() {
       idol: null,
       how_found: pick(["Instagram", "Indicação de amigo", "Passou em frente"]),
       photo_url: null,
+      card_photo_path: null,
       sogni_id: null,
       shirt_number: null,
       goalkeeper: false,
@@ -773,7 +774,46 @@ export function buildSeed() {
     };
   });
 
+  /* -------------------- portal da família -------------------- */
+
+  // Uma família com dois filhos (irmãos dividem o responsável), para a
+  // demonstração do portal mostrar a troca entre carteirinhas
+  const familyKids = activeStudents.filter((student) => student.shirt_number).slice(0, 2);
+  const familyLink = student_guardians.find((link) => link.student_id === familyKids[0]?.id);
+  if (familyKids.length === 2 && familyLink) {
+    const second = student_guardians.find((link) => link.student_id === familyKids[1].id);
+    if (second) second.guardian_id = familyLink.guardian_id;
+  }
+
+  const partners = [
+    ["Pizzaria Forno a Lenha", "Comer", "10%", "Pizza e massa artesanal. Desconto no salão e na tele.", "Rua das Acácias, 120"],
+    ["Ótica Boa Vista", "Saúde", "20%", "Óculos de grau e de sol, com exame de vista no local.", "Av. Central, 845"],
+    ["Academia Movimento", "Esporte", "15%", "Musculação e funcional para os pais, sem taxa de matrícula.", "Rua do Parque, 33"],
+    ["Pet Shop Amigo Fiel", "Pet", "10%", "Banho, tosa e ração.", "Rua das Flores, 410"],
+    ["Papelaria Caderno Novo", "Escola", "8%", "Material escolar e uniforme da escola regular.", "Rua do Comércio, 76"],
+    ["Clínica Sorriso Kids", "Saúde", "Avaliação grátis", "Dentista infantil, com avaliação gratuita para alunos.", "Av. Central, 1200"],
+    ["Hamburgueria do Campo", "Comer", "12%", "Hambúrguer artesanal. Mostre a carteirinha no balcão.", "Praça da Matriz, 9"],
+  ].map(([name, category, discount, description, address], index) => ({
+    id: crypto.randomUUID(),
+    name,
+    category,
+    discount,
+    description,
+    address,
+    city: BRAND.city,
+    maps_url: null,
+    whatsapp: `(00) 9${String(8000 + index * 111).padStart(4, "0")}-${String(1000 + index * 37).slice(-4)}`,
+    instagram: `@${name.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}`,
+    site: null,
+    logo_url: null,
+    sort: index,
+    active: true,
+    created_at: stamp(-30 + index),
+    updated_at: stamp(-30 + index),
+  }));
+
   return {
+    partners,
     units,
     locations,
     modalities,

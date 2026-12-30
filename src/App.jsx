@@ -18,6 +18,7 @@ const PublicRegistration = lazyPage(() => import("./pages/PublicRegistration"));
 const CoachSession = lazyPage(() => import("./pages/CoachSession"));
 const ParentSurvey = lazyPage(() => import("./pages/ParentSurvey"));
 const EnrollmentForm = lazyPage(() => import("./pages/EnrollmentForm"));
+const FamilyPortal = lazyPage(() => import("./pages/FamilyPortal"));
 
 const Layout = lazyPage(() => import("./admin/layout/Layout"));
 
@@ -46,6 +47,7 @@ const UnitsPage = lazyPage(() => import("./admin/pages/administration/units/Unit
 const LocationsPage = lazyPage(() => import("./admin/pages/administration/locations/LocationsPage"));
 const ModalitiesPage = lazyPage(() => import("./admin/pages/administration/modalities/ModalitiesPage"));
 const CategoriesPage = lazyPage(() => import("./admin/pages/administration/categories/CategoriesPage"));
+const PartnersPage = lazyPage(() => import("./admin/pages/administration/partners/PartnersPage"));
 
 const TrainingGroupsPage = lazyPage(() => import("./admin/pages/administration/training-groups/TrainingGroupsPage"));
 const TrainingGroupForm = lazyPage(() => import("./admin/pages/administration/training-groups/TrainingGroupForm"));
@@ -83,6 +85,9 @@ export default function App() {
             path="/matricula/:token"
             element={<EnrollmentForm />}
           />
+
+          {/* Portal da Família: carteirinha e parceiros (login pelo celular) */}
+          <Route path="/familia" element={<FamilyPortal />} />
 
           {/* LOGIN */}
 
@@ -209,6 +214,11 @@ export default function App() {
             <Route
               path="administration/categories"
               element={<CategoriesPage />}
+            />
+
+            <Route
+              path="administration/partners"
+              element={<PartnersPage />}
             />
 
             <Route

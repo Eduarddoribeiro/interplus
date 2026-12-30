@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { BRAND } from "../../constants/brand";
+import { isFamilySession } from "../../helpers/familyPortal";
 
 export default function ProtectedRoute({ children }) {
   const [session, setSession] = useState(null);
@@ -51,7 +52,8 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
-  if (!session) {
+  // Responsável do Portal da Família (entrou pelo celular) não é equipe
+  if (!session || isFamilySession(session)) {
     return (
       <Navigate
         to="/admin/login"

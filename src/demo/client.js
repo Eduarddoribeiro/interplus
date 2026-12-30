@@ -11,10 +11,13 @@ import { buildSeed } from "./seed";
 import { STUDENT_TASKS } from "../constants/studentTasks";
 import { toLocalISO } from "../helpers/dashboardSummary";
 import { nextDueDate } from "../helpers/taskBoard";
+import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v7";
+const STORAGE_KEY = "demo-db-v8";
 const AUTH_KEY = "demo-signed-out";
+const FAMILY_KEY = "demo-family-phone";
+const OTP_KEY = "demo-family-otp";
 
 /* =========================================================
  * BANCO EM MEMÓRIA
@@ -924,7 +927,75 @@ function publicSurveySubmit({ p }) {
   return null;
 }
 
+/* -------------------- portal da família -------------------- */
+
+function familyGuardians(phone) {
+  if (!phone) return [];
+  return table("guardians").filter((guardian) => normalizeBrPhone(guardian.phone) === phone);
+}
+
+function familyStudentIds(phone) {
+  const ids = new Set(familyGuardians(phone).map((guardian) => String(guardian.id)));
+  return table("student_guardians")
+    .filter((link) => ids.has(String(link.guardian_id)))
+    .map((link) => String(link.student_id));
+}
+
+function familyHome() {
+  const phone = familyPhone();
+  const guardians = familyGuardians(phone);
+  const ids = new Set(familyStudentIds(phone));
+
+  const students = table("students")
+    .filter((student) => ids.has(String(student.id)))
+    .map((student) => {
+      const enrollment = table("enrollments")
+        .filter((row) => sameValue(row.student_id, student.id))
+        .sort((a, b) => b.season - a.season)[0];
+      const category = enrollment ? byId("categories", enrollment.category_id) : null;
+
+      return {
+        id: student.id,
+        name: student.name,
+        birth_date: student.birth_date,
+        shirt_number: student.shirt_number,
+        goalkeeper: student.goalkeeper,
+        status: student.status,
+        card_photo_path: student.card_photo_path ?? null,
+        category: category?.name ?? null,
+        season: enrollment?.season ?? null,
+      };
+    })
+    .sort((a, b) => a.status.localeCompare(b.status) || String(a.birth_date).localeCompare(String(b.birth_date)));
+
+  return { guardian_name: guardians[0]?.name ?? null, students };
+}
+
+function familySetPhoto({ p_student_id: studentId, p_path: path }) {
+  if (!familyStudentIds(familyPhone()).includes(String(studentId))) throw new Error("Aluno não encontrado.");
+
+  const student = byId("students", studentId);
+  student.card_photo_path = path;
+  student.updated_at = new Date().toISOString();
+  persist();
+}
+
+// Só na demonstração: um número de família com dois filhos, para testar
+function demoFamilyPhone() {
+  const counts = new Map();
+  table("student_guardians").forEach((link) => {
+    const student = byId("students", link.student_id);
+    if (student?.status === "active") counts.set(String(link.guardian_id), (counts.get(String(link.guardian_id)) ?? 0) + 1);
+  });
+
+  const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return best ? byId("guardians", best[0])?.phone ?? null : null;
+}
+
 const RPC = {
+  family_home: familyHome,
+  family_set_photo: familySetPhoto,
+  demo_family_phone: demoFamilyPhone,
   staff_members: () => DEMO_STAFF,
   my_staff_access: () => [{ can_view_health: true }],
   create_student_enrollment: createStudentEnrollment,
@@ -953,8 +1024,38 @@ function isSignedOut() {
   }
 }
 
+function readKey(key) {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeKey(key, value) {
+  try {
+    if (value == null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {
+    // sem storage: vale só até recarregar
+  }
+}
+
+function familyPhone() {
+  return readKey(FAMILY_KEY);
+}
+
+// Responsável logado pelo celular tem prioridade sobre a equipe
 function currentSession() {
+  const phone = familyPhone();
+  if (phone) return { user: { id: `demo-family-${phone}`, phone }, access_token: "demo-family" };
+
   return isSignedOut() ? null : { user: DEMO_USER, access_token: "demo" };
+}
+
+function notify(event) {
+  const session = currentSession();
+  listeners.forEach((listener) => listener(event, session));
 }
 
 function setSignedOut(value) {
@@ -976,11 +1077,43 @@ const auth = {
   async getUser() {
     return { data: { user: currentSession()?.user ?? null }, error: null };
   },
+  // Código do WhatsApp: na demonstração ele volta na resposta, para a
+  // tela mostrar. Número fora das fichas não recebe código, como no real.
+  async signInWithOtp({ phone }) {
+    const e164 = normalizeBrPhone(phone);
+    const known = familyGuardians(e164).length > 0;
+    const code = known ? String(Math.floor(100000 + Math.random() * 900000)) : null;
+    writeKey(OTP_KEY, code ? JSON.stringify({ phone: e164, code, at: Date.now() }) : null);
+    return { data: { user: null, session: null, demo_code: code }, error: null };
+  },
+  async verifyOtp({ phone, token }) {
+    let pending = null;
+    try {
+      pending = JSON.parse(readKey(OTP_KEY) ?? "null");
+    } catch {
+      pending = null;
+    }
+
+    const e164 = normalizeBrPhone(phone);
+    const valid = pending && pending.phone === e164 && pending.code === token && Date.now() - pending.at < 5 * 60_000;
+    if (!valid) return { data: { session: null, user: null }, error: { message: "Token has expired or is invalid", status: 403 } };
+
+    writeKey(OTP_KEY, null);
+    writeKey(FAMILY_KEY, e164);
+    notify("SIGNED_IN");
+    return { data: { session: currentSession(), user: currentSession().user }, error: null };
+  },
   async signInWithPassword() {
+    writeKey(FAMILY_KEY, null);
     setSignedOut(false);
     return { data: { session: currentSession(), user: DEMO_USER }, error: null };
   },
   async signOut() {
+    if (familyPhone()) {
+      writeKey(FAMILY_KEY, null);
+      notify("SIGNED_OUT");
+      return { error: null };
+    }
     setSignedOut(true);
     return { error: null };
   },

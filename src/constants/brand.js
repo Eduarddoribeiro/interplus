@@ -14,6 +14,8 @@ const INTER = {
   logoAlt: "Escola Oficial do Inter, Viamão",
   logo: "/logo-recorte-vermelho.svg",
   logoWhite: "/logo-recorte-branco.svg",
+  // Só o escudo (fundo da carteirinha do Portal da Família)
+  shield: "/favicon.svg",
   // Logo quadrado do formulário de experimental
   publicLogo: "/logo-vermelho.png",
   badge: "Escola Oficial do Inter",
@@ -33,6 +35,7 @@ const EXEMPLO = {
   logoAlt: "Escola de Futebol Exemplo",
   logo: "/exemplo/logo.svg",
   logoWhite: "/exemplo/logo-branco.svg",
+  shield: "/exemplo/favicon.svg",
   publicLogo: "/exemplo/logo.svg",
   badge: "Escola de futebol infantil",
   tagline: "Contatos, experimentais, alunos e eventos da escola, num painel só.",
