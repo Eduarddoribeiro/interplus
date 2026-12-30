@@ -11,6 +11,8 @@ export const ROUTES = {
 
   CATEGORIES: "/admin/administration/categories",
 
+  PARTNERS: "/admin/administration/partners",
+
   TRAINING_GROUPS: "/admin/administration/training-groups",
 
   NEW_TRAINING_GROUP:
