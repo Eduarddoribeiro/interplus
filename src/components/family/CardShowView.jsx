@@ -114,24 +114,44 @@ export default function CardShowView({ student, onClose }) {
     };
   }, [onClose]);
 
+  // Cor das laterais do entalhe do iPhone: o Safari pinta essa faixa com o
+  // fundo da página, que seria branco
+  const edge = student.status === "active" ? "#9E0D23" : "#1C1F24";
+
+  useEffect(() => {
+    const nodes = [document.documentElement, document.body];
+    const previous = nodes.map((node) => node.style.backgroundColor);
+    nodes.forEach((node) => {
+      node.style.backgroundColor = edge;
+    });
+    return () => {
+      nodes.forEach((node, i) => {
+        node.style.backgroundColor = previous[i];
+      });
+    };
+  }, [edge]);
+
   // Celular em pé: desenha a tela deitada e gira 90°
   const rotated = viewport.h > viewport.w;
   const frameW = rotated ? viewport.h : viewport.w;
   const frameH = rotated ? viewport.w : viewport.h;
 
-  const pad = 12;
-  const cardW = Math.max(240, Math.min(frameW - pad * 2, (frameH - pad * 2) * RATIO));
-  const scale = cardW / CARD_BASE;
+  // O cartão cobre a tela inteira, sem borda: a altura fica a de um
+  // cartão de 340px e a largura estica até a tela; depois amplia tudo
+  const baseH = CARD_BASE / RATIO;
+  const scale = frameH / baseH;
+  const baseW = frameW / scale;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Carteirinha de ${student.name}`}
-      className="fixed inset-0 z-50 overflow-hidden bg-white"
+      className="fixed inset-0 z-50 overflow-hidden"
+      style={{ backgroundColor: edge }}
     >
       <div
-        className="absolute left-1/2 top-1/2 flex items-center justify-center"
+        className="absolute left-1/2 top-1/2"
         style={{
           width: frameW,
           height: frameH,
@@ -145,17 +165,14 @@ export default function CardShowView({ student, onClose }) {
               setNow(new Date());
               setHidden(false);
             }}
-            style={{ width: cardW, height: cardW / RATIO }}
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-canvas px-6 text-center"
+            className="flex h-full w-full flex-col items-center justify-center gap-2 bg-canvas px-6 text-center"
           >
             <span className="font-display text-4xl leading-none text-ink">Toque para mostrar a carteirinha</span>
             <span className="text-muted">Ela some quando você sai do app, para não ficar guardada em print.</span>
           </button>
         ) : (
-          <div style={{ width: cardW, height: cardW / RATIO }}>
-            <div style={{ width: CARD_BASE, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-              <StudentCard student={student} live={now} />
-            </div>
+          <div style={{ width: baseW, height: baseH, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+            <StudentCard student={student} live={now} fill />
           </div>
         )}
 
@@ -164,7 +181,7 @@ export default function CardShowView({ student, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Fechar"
-          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm ring-1 ring-line"
+          className="absolute left-1/2 top-3 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full bg-black/40 text-white"
         >
           <X size={20} aria-hidden="true" />
         </button>
