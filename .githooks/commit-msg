@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/projeto/gancho.mjs commit "$1"
