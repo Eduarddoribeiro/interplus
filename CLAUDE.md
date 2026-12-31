@@ -50,6 +50,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/admin/students/camisas` | Números de camisa de todos os ativos numa tela só |
 | `/admin/students/fichas` | Fichas da família: para conferir, link vencido, aguardando e conferidas (`?aba=`) |
 | `/admin/tarefas` | Tarefas da equipe: quadro A fazer (por prazo) / Fazendo / Feito, com criação rápida (`?quem=minhas`, `?prazo=atrasadas\|hoje`) |
+| `/admin/tarefas/meu-quadro` | Meu quadro: quadro pessoal de quem está logado (Backlog / A fazer / Em andamento / Concluído) |
 | `/admin/events`, `/admin/events/:id` | Eventos (Taça Gaúcha e rodadas, passeios, copas) |
 | `/admin/reports` | Relatórios |
 | `/admin/pesquisa` | Resultado da pesquisa dos pais (nota, partes, se continua, comentários com busca, quem pediu contato) |
@@ -149,6 +150,14 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - Excluir pede confirmação.
 - Visão geral: "Tarefas atrasadas" (vermelho, `?prazo=atrasadas`) e "Tarefas para hoje" (amarelo, `?prazo=hoje`). O menu mostra só as atrasadas.
 
+### Meu quadro
+
+- `staff_board_cards`: quadro pessoal, no modelo do "Meu Quadro" do ERP Bioinfood. Cada pessoa da equipe só lê e muda os próprios cards (RLS com `owner_id = auth.uid()` e `is_staff()`). É separado de `staff_tasks`: não aparece para os outros, não conta na Visão geral nem no menu.
+- Quatro colunas (`constants/myBoard.js`), prioridade na faixa lateral, prazo, descrição e checklist (jsonb). O número (#1, #2...) vem do banco (`staff_board_counters`), não muda e não é reaproveitado.
+- "Adicionar tarefa feita" cria direto em Concluído, com a data em que foi feita (`done_on`, vale data passada). Concluído é ordenado pela data e separado por semana; mostra 10, com "Ver todas". Reabrir limpa a data.
+- No computador arrasta entre colunas e para mudar a ordem (`position`); no celular, uma coluna por aba, e a coluna muda ao abrir a tarefa. O botão de copiar leva a coluna em texto.
+- Regras em `helpers/myBoard.js` (com testes). A faixa de prioridade é a exceção à regra da faixa só para urgência.
+
 ### Migração planejada do funil (não aplicada)
 
 - 7 etapas: `new_contact`, `trial_scheduled`, `trial_done`, `follow_up`, `waiting_list`, `enrolled`, `lost`. O status da aula passa a existir só em `experimental_sessions`.
@@ -216,6 +225,7 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - Pós-matrícula: aplicar `20261030120000_pos_matricula.sql` no SQL Editor (verificação e reversão no scratchpad), publicar e importar a planilha.
 - Pós-matrícula, próximas fases: envio ao Sogni (depende das respostas do fornecedor). Saúde só para a coordenação: aplicar `20261107120000_saude_coordenacao.sql` com os e-mails certos.
 - Tarefas: aplicar `20261126120000_tarefas_dias_uteis.sql` antes de publicar a opção "Dias úteis".
+- Meu quadro: aplicar `20261231130000_meu_quadro.sql` antes do merge; sem ele a tela mostra erro ao carregar.
 - Pesquisa dos pais 2026: SQL aplicado e conferido em 2026-12-18. Fecha em 23/12; para a de 2027, trocar `SURVEY_SEASON` e `SURVEY_CLOSES_AT` em `constants/parentSurvey.js`. O encerramento é só na tela: o banco ainda aceita envio direto pela função.
 - Portal da Família: aplicar `20261231120000_portal_familia_carteirinha.sql` (só troca `family_home()`; sem ele a carteirinha aparece sem turma, local, matrícula e responsável); cadastrar os parceiros; corrigir os 5 alunos ativos sem celular válido e conferir os celulares com o Sogni; trocar o hook de teste pela Edge Function `family-otp-whatsapp` (deploy, segredos da Evolution, número próprio para códigos) e apagar `family_sms_hook_teste`.
 - Migração do funil (ver acima).
@@ -274,3 +284,4 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - 2026-12-31: `/login` leva ao login do painel (antes abria uma página em branco). Sem SQL.
 - 2026-12-31: carteirinha completa (turma, local, nascimento, matrícula = ano de entrada + camisa, responsável, validade), no visual de documento; some quando o app sai da frente e não deixa salvar a imagem. SQL `20261231120000_portal_familia_carteirinha.sql`.
 - 2026-12-30: Portal da Família mais visual: treinos, local, nascimento e responsável dentro da carteirinha, entrada com cartão de exemplo, Início com a carteirinha em cima e a semana de treinos, busca em Parceiros e aba Perfil (alunos, como usar, secretaria e sair). Sem SQL novo.
+- 2026-12-31: Meu quadro (`/admin/tarefas/meu-quadro`): quadro pessoal com Backlog, A fazer, Em andamento e Concluído, checklist, prioridade e registro de tarefas já feitas com a data. SQL `20261231130000_meu_quadro.sql`.

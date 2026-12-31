@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ChevronDown, Plus, X } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
+import TaskViews from "../components/tasks/TaskViews";
 import TaskRow from "../components/tasks/TaskRow";
 import TaskDialog from "../components/tasks/TaskDialog";
 import { toast } from "../components/common/Toaster";
@@ -291,6 +292,8 @@ export default function Tasks() {
           </Button>
         }
       />
+
+      <TaskViews />
 
       {/* CRIAÇÃO RÁPIDA */}
       <Panel as="form" onSubmit={quickAdd} className="space-y-3 p-3 sm:p-4">
