@@ -7,7 +7,7 @@ import FamilyHome from "../components/family/FamilyHome";
 import CardShowView from "../components/family/CardShowView";
 import PartnerSheet, { PartnerLogo } from "../components/family/PartnerSheet";
 import { BRAND } from "../constants/brand";
-import { discountLabel, isFamilySession, partnerCategories, whatsappLink } from "../helpers/familyPortal";
+import { discountLabel, formatPhoneInput, isFamilySession, partnerCategories, whatsappLink } from "../helpers/familyPortal";
 import { errorMessage } from "../helpers/errorMessage";
 import { supabase } from "../lib/supabase";
 import { getActivePartners, getFamilyHome, signOutFamily, uploadCardPhoto } from "../services/family";
@@ -36,7 +36,7 @@ export default function FamilyPortal() {
   // Equipe logada no painel também vê o login: aqui só entra responsável
   if (!isFamilySession(session)) return <FamilyLogin />;
 
-  return <FamilyApp key={session.user.id} />;
+  return <FamilyApp key={session.user.id} phone={session.user.phone} />;
 }
 
 const TABS = [
@@ -45,7 +45,7 @@ const TABS = [
   { id: "partners", label: "Parceiros", icon: Store },
 ];
 
-function FamilyApp() {
+function FamilyApp({ phone }) {
   const [tab, setTab] = useState("home");
   const [home, setHome] = useState(null);
   const [partners, setPartners] = useState([]);
@@ -117,7 +117,6 @@ function FamilyApp() {
   }
 
   const showingStudent = students.find((student) => student.id === showing);
-  const school = whatsappLink(BRAND.whatsapp, "Olá! Preciso de ajuda com o Portal da Família.");
 
   return (
     <div className="min-h-screen bg-canvas pb-24">
@@ -146,17 +145,7 @@ function FamilyApp() {
         ) : !home ? (
           <p role="status" className="p-5 text-muted">Carregando…</p>
         ) : !students.length ? (
-          <div className="m-5 rounded-xl bg-white p-5">
-            <h1 className="font-display text-4xl leading-none text-ink">Nenhum aluno neste número</h1>
-            <p className="mt-3 text-ink">
-              O celular com que você entrou não está ligado a nenhum aluno. Pode ser que a ficha tenha outro número.
-            </p>
-            {school ? (
-              <a href={school} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex h-11 items-center rounded-lg bg-whatsapp px-4 font-medium text-white">
-                Falar com a secretaria
-              </a>
-            ) : null}
-          </div>
+          <NoStudents phone={phone} />
         ) : tab === "home" ? (
           <FamilyHome
             guardianName={home.guardianName}
@@ -294,5 +283,55 @@ function PartnerList({ partners, onOpen }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/*
+ * Entrou, mas o celular não está em nenhuma ficha do CRM (comum quando o
+ * número certo só está no sistema financeiro). A mensagem para a
+ * secretaria já vai com o número, para a escola achar e corrigir a ficha.
+ */
+function NoStudents({ phone }) {
+  const shown = formatPhoneInput(phone);
+  const message =
+    `Olá! Tentei entrar no Portal da Família com o celular ${shown}, mas não aparece nenhum aluno. ` +
+    "Meu nome é ___ e sou responsável por ___. Podem colocar esse número na ficha?";
+  const link = whatsappLink(BRAND.whatsapp, message);
+
+  return (
+    <div className="m-5 rounded-xl bg-white p-5">
+      <h1 className="font-display text-4xl leading-none text-ink">Esse número ainda não está na ficha</h1>
+      <p className="mt-3 text-ink">
+        Você entrou com <strong className="whitespace-nowrap tabular-nums">{shown}</strong>, mas ele não está ligado a
+        nenhum aluno no cadastro da escola. Isso acontece quando a ficha tem outro número, ou o de outro responsável.
+      </p>
+
+      <ol className="mt-4 list-decimal space-y-1 pl-5 text-ink">
+        <li>Mande uma mensagem para a secretaria com o seu nome e o do aluno.</li>
+        <li>A escola coloca este número na ficha.</li>
+        <li>Volte aqui e entre de novo: a carteirinha aparece.</li>
+      </ol>
+
+      {link ? (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-5 flex h-12 items-center justify-center rounded-lg bg-whatsapp px-4 font-semibold text-white"
+        >
+          Avisar a secretaria no WhatsApp
+        </a>
+      ) : (
+        <p className="mt-5 text-ink">Fale com a secretaria da escola e informe este número.</p>
+      )}
+
+      <button
+        type="button"
+        onClick={signOutFamily}
+        className="mt-3 h-12 w-full rounded-lg border border-line font-medium text-ink"
+      >
+        Entrar com outro número
+      </button>
+    </div>
   );
 }
