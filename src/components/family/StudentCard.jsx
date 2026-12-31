@@ -4,28 +4,21 @@ import { BRAND } from "../../constants/brand";
 import { birthLabel, enrollmentNumber, initials, scheduleLabel } from "../../helpers/familyPortal";
 
 /*
- * Carteirinha do aluno. Ativo: faixa vermelha e rodapé verde. Inativo:
- * a carteirinha inteira em preto e branco, para o parceiro ver de longe,
- * sem escanear nada.
+ * Carteirinha do aluno, no formato de um cartão (horizontal, proporção
+ * de cartão de banco). Na frente, só o que o parceiro confere de longe:
+ * foto, nome, camisa, categoria, matrícula e situação. Ativo: vermelho.
+ * Inativo: preto e branco, sem escanear nada.
+ * O resto (turma, local, nascimento, responsável) fica em CardDetails.
  */
 export default function StudentCard({ student, size = "md", onAddPhoto }) {
   const active = student.status === "active";
   const big = size === "lg";
   const number = enrollmentNumber(student.entry_year, student.shirt_number);
 
-  const rows = [
-    ["Categoria", student.category],
-    ["Nascimento", birthLabel(student.birth_date)],
-    ["Turma", scheduleLabel(student.modality, student.schedules)],
-    ["Local", student.location],
-    ["Matrícula", number && `nº ${number}`],
-    ["Responsável", student.guardian],
-  ].filter(([, value]) => value);
-
   return (
     <article
       aria-label={`Carteirinha de ${student.name}, ${active ? "aluno ativo" : "matrícula inativa"}`}
-      className={`relative isolate select-none overflow-hidden rounded-2xl text-white ${active ? "" : "grayscale"}`}
+      className={`relative isolate flex aspect-[1.586/1] w-full select-none flex-col overflow-hidden rounded-2xl text-white ${active ? "" : "grayscale"}`}
       style={{
         WebkitTouchCallout: "none",
         background: active
@@ -40,71 +33,86 @@ export default function StudentCard({ student, size = "md", onAddPhoto }) {
         src={BRAND.shield}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute -right-14 top-24 -z-10 h-auto w-72 opacity-10 brightness-0 invert"
+        className="pointer-events-none absolute -right-10 -top-6 -z-10 h-[125%] w-auto opacity-10 brightness-0 invert"
       />
 
-      <header className={`flex items-center justify-between gap-3 ${big ? "px-6 pt-6" : "px-5 pt-5"}`}>
-        <img src={BRAND.logoWhite} alt={BRAND.logoAlt} className={big ? "h-auto w-32" : "h-auto w-28"} />
-        <p className="text-right leading-tight">
-          <span className="block text-sm font-semibold text-white/90">Carteirinha do aluno</span>
-          {student.season ? (
-            <span className="block font-display text-3xl font-semibold leading-none tabular-nums">{student.season}</span>
-          ) : null}
+      <header className={`flex items-start justify-between gap-3 ${big ? "px-5 pt-4" : "px-4 pt-3.5"}`}>
+        <img src={BRAND.logoWhite} alt={BRAND.logoAlt} className="h-auto w-24 shrink-0" />
+        <p className="text-right text-[11px] leading-tight">
+          <span className="block font-semibold text-white/90">Carteirinha do aluno{student.season ? ` ${student.season}` : ""}</span>
+          {number ? <span className="block whitespace-nowrap font-semibold tabular-nums">Matrícula nº {number}</span> : null}
         </p>
       </header>
 
-      <div className={big ? "px-6 pt-6" : "px-5 pt-5"}>
-        <div className="flex items-end gap-5">
-          <div className={`shrink-0 overflow-hidden rounded-xl border-[3px] border-white bg-white/15 ${big ? "h-40 w-32" : "h-32 w-[6.5rem]"}`}>
-            {student.photo ? (
-              <img src={student.photo} alt={`Foto de ${student.name}`} draggable={false} className="h-full w-full object-cover" />
-            ) : onAddPhoto ? (
-              <button
-                type="button"
-                onClick={onAddPhoto}
-                className="flex h-full w-full flex-col items-center justify-center gap-1 text-sm font-medium text-white"
-              >
-                <Camera size={22} aria-hidden="true" />
-                Pôr foto
-              </button>
-            ) : (
-              <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-4xl">
-                {initials(student.name)}
-              </span>
-            )}
-          </div>
-
-          {student.shirt_number ? (
-            <p className="pb-1">
-              <span className="block text-sm font-medium text-white/80">{student.goalkeeper ? "Camisa, goleiro" : "Camisa"}</span>
-              <span className={`block font-display font-semibold leading-[0.85] tabular-nums ${big ? "text-8xl" : "text-7xl"}`}>
-                {student.shirt_number}
-              </span>
-            </p>
-          ) : null}
+      <div className={`flex min-h-0 flex-1 items-center gap-3.5 ${big ? "px-5" : "px-4"}`}>
+        <div className={`shrink-0 overflow-hidden rounded-lg border-2 border-white bg-white/15 ${big ? "h-[6rem] w-[4.75rem]" : "h-[5.5rem] w-[4.4rem]"}`}>
+          {student.photo ? (
+            <img src={student.photo} alt={`Foto de ${student.name}`} draggable={false} className="h-full w-full object-cover" />
+          ) : onAddPhoto ? (
+            <button
+              type="button"
+              onClick={onAddPhoto}
+              className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-medium text-white"
+            >
+              <Camera size={18} aria-hidden="true" />
+              Pôr foto
+            </button>
+          ) : (
+            <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-3xl">
+              {initials(student.name)}
+            </span>
+          )}
         </div>
 
-        <h2 className={`mt-4 break-words font-display font-semibold leading-none ${big ? "text-[2.75rem]" : "text-4xl"}`}>
-          {student.name}
-        </h2>
+        <div className="min-w-0 flex-1">
+          <h2 className={`line-clamp-2 break-words font-display font-semibold leading-[0.95] ${big ? "text-[1.75rem]" : "text-[1.55rem]"}`}>
+            {student.name}
+          </h2>
+          <p className={`mt-1.5 font-medium text-white/90 ${big ? "text-sm" : "text-xs"}`}>
+            {[student.category, student.goalkeeper ? "Goleiro" : null].filter(Boolean).join(", ")}
+          </p>
+        </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 pb-5">
-          {rows.map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <dt className="text-sm text-white/75">{label}</dt>
-              <dd className="break-words font-medium tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        {student.shirt_number ? (
+          <p className="shrink-0 self-center text-right">
+            <span className="block text-[11px] font-medium text-white/80">Camisa</span>
+            <span className="block font-display text-6xl font-semibold leading-[0.8] tabular-nums">
+              {student.shirt_number}
+            </span>
+          </p>
+        ) : null}
       </div>
 
-      <footer className="flex items-center justify-between gap-3 bg-black/20 px-5 py-3 font-semibold">
+      <footer className={`flex items-center justify-between gap-3 bg-black/20 font-semibold ${big ? "px-5 py-2 text-sm" : "px-4 py-2 text-xs"}`}>
         <span className="flex items-center gap-2">
-          <i className={`h-2.5 w-2.5 rounded-full ${active ? "animate-pulse bg-[#7CF0A4]" : "bg-[#bbb]"}`} />
+          <i className={`h-2 w-2 rounded-full ${active ? "animate-pulse bg-[#7CF0A4]" : "bg-[#bbb]"}`} />
           {active ? "Aluno ativo" : "Matrícula inativa"}
         </span>
         {active && student.season ? <span className="tabular-nums text-white/90">Válida até dez/{student.season}</span> : null}
       </footer>
     </article>
+  );
+}
+
+// Verso: o que não precisa estar na frente do cartão
+export function CardDetails({ student }) {
+  const rows = [
+    ["Turma", scheduleLabel(student.modality, student.schedules)],
+    ["Local", student.location],
+    ["Nascimento", birthLabel(student.birth_date)],
+    ["Responsável", student.guardian],
+  ].filter(([, value]) => value);
+
+  if (!rows.length) return null;
+
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-white p-4">
+      {rows.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-sm text-muted">{label}</dt>
+          <dd className="break-words font-medium text-ink tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreditCard, Home, LogOut, Store } from "lucide-react";
 
 import FamilyLogin from "../components/family/FamilyLogin";
-import StudentCard from "../components/family/StudentCard";
+import StudentCard, { CardDetails } from "../components/family/StudentCard";
 import FamilyHome from "../components/family/FamilyHome";
 import CardShowView from "../components/family/CardShowView";
 import PartnerSheet, { PartnerLogo } from "../components/family/PartnerSheet";
@@ -185,6 +185,9 @@ function FamilyApp({ phone }) {
                   >
                     {uploading === student.id ? "Enviando…" : student.photo ? "Trocar foto" : "Pôr foto"}
                   </button>
+                </div>
+                <div className="mt-3">
+                  <CardDetails student={student} />
                 </div>
                 {student.status !== "active" ? (
                   <p className="mt-2 text-sm text-muted">

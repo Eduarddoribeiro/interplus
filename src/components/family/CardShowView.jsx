@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
-import StudentCard from "./StudentCard";
+import StudentCard, { CardDetails } from "./StudentCard";
 import { openedAtLabel } from "../../helpers/familyPortal";
 
 /*
@@ -90,7 +90,7 @@ export default function CardShowView({ student, onClose }) {
               setNow(new Date());
               setHidden(false);
             }}
-            className="flex min-h-[28rem] flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-canvas px-6 text-center"
+            className="flex aspect-[1.586/1] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-canvas px-6 text-center"
           >
             <span className="font-display text-3xl leading-none text-ink">Toque para mostrar a carteirinha</span>
             <span className="text-sm text-muted">Ela some quando você sai do app, para não ficar guardada em print.</span>
@@ -112,6 +112,8 @@ export default function CardShowView({ student, onClose }) {
             ? "Aumente o brilho da tela e mostre no caixa do parceiro. O relógio andando mostra que não é um print."
             : "Matrícula inativa: a carteirinha fica em preto e branco e não vale desconto."}
         </p>
+
+        {hidden ? null : <CardDetails student={student} />}
       </div>
     </div>
   );
