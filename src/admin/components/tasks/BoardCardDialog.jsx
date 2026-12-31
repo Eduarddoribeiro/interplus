@@ -4,7 +4,8 @@ import { Plus, Trash2, X } from "lucide-react";
 import { Button, Dialog, DialogActions, inputClass } from "../../ui";
 import ConfirmDialog from "../../pages/administration/components/ConfirmDialog";
 
-import { BOARD_COLUMNS, BOARD_PRIORITIES } from "../../../constants/myBoard";
+import { BOARD_COLUMNS, BOARD_PRIORITIES, DEV_STATUS } from "../../../constants/myBoard";
+import { devStage } from "../../../helpers/myBoard";
 import { errorMessage } from "../../../helpers/errorMessage";
 
 const labelClass = "mb-1.5 block text-sm font-medium text-ink";
@@ -14,7 +15,7 @@ const labelClass = "mb-1.5 block text-sm font-medium text-ink";
  * descrição, checklist), à direita coluna, prazo e prioridade.
  * card: { id, ... } abre; { board_column } cria naquela coluna.
  */
-export default function BoardCardDialog({ card, today, onClose, onSave, onDelete }) {
+export default function BoardCardDialog({ card, today, pipelineOn, onClose, onSave, onDelete }) {
   const [values, setValues] = useState(null);
   const [newItem, setNewItem] = useState("");
   const [saving, setSaving] = useState(false);
@@ -36,6 +37,7 @@ export default function BoardCardDialog({ card, today, onClose, onSave, onDelete
             due_date: card.due_date ?? "",
             done_on: card.done_on ?? today,
             checklist: card.checklist ?? [],
+            is_dev: card.is_dev ?? false,
           }
         : null,
     );
@@ -45,6 +47,7 @@ export default function BoardCardDialog({ card, today, onClose, onSave, onDelete
   if (!card || !values) return null;
 
   const editing = Boolean(card.id);
+  const stage = DEV_STATUS[devStage(card)];
   const patch = (fields) => setValues((current) => ({ ...current, ...fields }));
   const setItem = (index, fields) =>
     patch({ checklist: values.checklist.map((item, i) => (i === index ? { ...item, ...fields } : item)) });
@@ -112,6 +115,19 @@ export default function BoardCardDialog({ card, today, onClose, onSave, onDelete
       >
         <form id="board-card-form" onSubmit={submit} noValidate className="grid gap-6 sm:grid-cols-[1fr_13rem]">
           <div className="min-w-0 space-y-5">
+            {stage ? (
+              <div className="rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm">
+                <p className={`font-semibold ${stage.tone}`}>{stage.label}</p>
+                {card.dev_note ? <p className="mt-1 whitespace-pre-wrap break-words text-ink">{card.dev_note}</p> : null}
+                {card.dev_status === "question" ? <p className="mt-1 text-muted">Responda na descrição e salve: a tarefa volta para a fila.</p> : null}
+                {card.dev_link ? (
+                  <a href={card.dev_link} target="_blank" rel="noreferrer" className="mt-1 inline-block font-semibold text-ink underline">
+                    Abrir no GitHub
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+
             <div>
               <label htmlFor="card-title" className={labelClass}>Título</label>
               <input
@@ -222,6 +238,21 @@ export default function BoardCardDialog({ card, today, onClose, onSave, onDelete
                 <input id="card-due" type="date" value={values.due_date} onChange={(event) => patch({ due_date: event.target.value })} className={inputClass} />
               </div>
             )}
+
+            {pipelineOn || values.is_dev ? (
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={values.is_dev}
+                  onChange={(event) => patch({ is_dev: event.target.checked })}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
+                />
+                <span>
+                  <span className="font-medium">Programação do CRM</span>
+                  <span className="block text-muted">Em andamento, o Claude faz. Sem nome de aluno nem telefone.</span>
+                </span>
+              </label>
+            ) : null}
 
             <div role="group" aria-labelledby="card-priority">
               <p id="card-priority" className={labelClass}>Prioridade</p>

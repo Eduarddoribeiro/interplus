@@ -33,4 +33,5 @@ O histórico de migrations do Supabase **não** está alinhado com esta pasta; a
 | `20261230120000_portal_familia.sql` | portal da família | aplicado e conferido (2026-12-30) |
 | `20261230130000_portal_familia_hook_teste.sql` | envio de código de TESTE | aplicado (2026-12-30); sai com a Edge Function |
 | `20261231120000_portal_familia_carteirinha.sql` | mais dados na carteirinha | falta aplicar |
-| `20261231130000_meu_quadro.sql` | quadro pessoal | falta conferir |
+| `20261231130000_meu_quadro.sql` | quadro pessoal | aplicado e conferido (2026-12-31) |
+| `20261231140000_esteira.sql` | marca de programação, situação e chave da esteira | aplicado e conferido (2026-12-31) |

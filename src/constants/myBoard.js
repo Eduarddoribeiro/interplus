@@ -8,6 +8,14 @@ export const BOARD_COLUMNS = [
 
 export const BOARD_COLUMN_LABEL = Object.fromEntries(BOARD_COLUMNS.map((column) => [column.value, column.label]));
 
+// Situação do card na esteira (dev_status); sem situação e em andamento = na fila
+export const DEV_STATUS = {
+  queued: { label: "Na fila", tone: "text-muted" },
+  working: { label: "Claude fazendo", tone: "text-ink" },
+  question: { label: "Com dúvida", tone: "text-attention-text" },
+  ready: { label: "Pronto para revisar", tone: "text-ok" },
+};
+
 // Baixa não ganha faixa: é o padrão silencioso
 export const BOARD_PRIORITIES = [
   { value: "low", label: "Baixa", stripe: "bg-transparent" },

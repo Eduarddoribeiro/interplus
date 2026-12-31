@@ -10,11 +10,12 @@
 import { buildSeed } from "./seed";
 import { STUDENT_TASKS } from "../constants/studentTasks";
 import { toLocalISO } from "../helpers/dashboardSummary";
+import { nextDevStatus } from "../helpers/myBoard";
 import { nextDueDate } from "../helpers/taskBoard";
 import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v10";
+const STORAGE_KEY = "demo-db-v11";
 const AUTH_KEY = "demo-signed-out";
 const FAMILY_KEY = "demo-family-phone";
 const OTP_KEY = "demo-family-otp";
@@ -346,7 +347,11 @@ class Query {
     } else if (this.operation === "update") {
       rows = this.matching();
       rows.forEach((row) =>
-        name === "staff_tasks" ? updateStaffTask(row, this.values) : Object.assign(row, this.values),
+        name === "staff_tasks"
+          ? updateStaffTask(row, this.values)
+          : name === "staff_board_cards"
+            ? updateBoardCard(row, this.values)
+            : Object.assign(row, this.values),
       );
       if (name === "staff_board_cards") rows.forEach(stampBoardCard);
       persist();
@@ -881,8 +886,25 @@ function updateStaffTask(row, values) {
 /* Meu quadro: o mesmo que os gatilhos de staff_board_cards */
 function newBoardCard() {
   const last = table("staff_board_cards").reduce((max, row) => Math.max(max, row.number), 0);
-  return { owner_id: DEMO_USER.id, number: last + 1 };
+  return { owner_id: DEMO_USER.id, number: last + 1, is_dev: false, dev_status: null, dev_note: null, dev_link: null };
 }
+
+function updateBoardCard(row, values) {
+  const before = { ...row };
+  Object.assign(row, values);
+  Object.assign(row, nextDevStatus(before, row));
+}
+
+// Esteira: na demonstração a chave é de mentira e ninguém a usa
+let demoPipeline = { created_at: now(), last_used_at: null };
+const pipelineKeyCreate = () => {
+  demoPipeline = { created_at: now(), last_used_at: null };
+  return "chave-de-demonstracao";
+};
+const pipelineKeyRevoke = () => {
+  demoPipeline = null;
+  return null;
+};
 
 function stampBoardCard(row) {
   row.done_on = row.board_column === "done" ? row.done_on ?? toLocalISO() : null;
@@ -1028,6 +1050,9 @@ const RPC = {
   family_set_photo: familySetPhoto,
   demo_family_phone: demoFamilyPhone,
   staff_members: () => DEMO_STAFF,
+  staff_board_key_status: () => (demoPipeline ? [demoPipeline] : []),
+  staff_board_key_create: pipelineKeyCreate,
+  staff_board_key_revoke: pipelineKeyRevoke,
   my_staff_access: () => [{ can_view_health: true }],
   create_student_enrollment: createStudentEnrollment,
   public_enrollment_form: publicEnrollmentForm,

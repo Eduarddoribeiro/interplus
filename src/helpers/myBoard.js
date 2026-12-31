@@ -71,6 +71,27 @@ export function doneByWeek(cards, today) {
   return groups;
 }
 
+/*
+ * Situação na esteira depois de uma mudança. Igual ao gatilho
+ * staff_board_cards_dev: sem a marca ou de volta a Backlog/A fazer,
+ * zera; com dúvida e texto novo, volta para a fila.
+ */
+export function nextDevStatus(before, after) {
+  const cleared = { dev_status: null, dev_note: null };
+  if (!after.is_dev || after.board_column === "backlog" || after.board_column === "todo") return { ...cleared, dev_link: null };
+
+  const text = (card) => JSON.stringify([card.title, card.notes, card.checklist]);
+  if (before.dev_status === "question" && after.dev_status === "question" && text(before) !== text(after)) return cleared;
+  return {};
+}
+
+// O que mostrar no card: chave de DEV_STATUS, ou null se não está na esteira
+export function devStage(card) {
+  if (!card.is_dev) return null;
+  if (card.dev_status) return card.dev_status;
+  return card.board_column === "doing" ? "queued" : null;
+}
+
 // Coluna em texto, para colar no WhatsApp ou num relatório
 export function copyText(column, cards) {
   const lines = cards.map((card) => {

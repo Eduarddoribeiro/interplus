@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Plus } from "lucide-react";
+import { Code2, Copy, Plus } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
 import BoardCard from "../components/tasks/BoardCard";
 import BoardCardDialog from "../components/tasks/BoardCardDialog";
+import PipelineDialog from "../components/tasks/PipelineDialog";
 import TaskViews from "../components/tasks/TaskViews";
 import { toast } from "../components/common/Toaster";
 import { Button, Count, Panel, Tabs } from "../ui";
@@ -12,7 +13,7 @@ import { BOARD_COLUMNS, BOARD_COLUMN_LABEL } from "../../constants/myBoard";
 import { boardSummary, columnCards, copyText, doneByWeek, dropPosition } from "../../helpers/myBoard";
 import { toLocalISO } from "../../helpers/dashboardSummary";
 import { errorMessage } from "../../helpers/errorMessage";
-import { createCard, deleteCard, getMyCards, moveCard, updateCard } from "../../services/myBoard";
+import { createCard, deleteCard, getMyCards, getPipelineStatus, moveCard, updateCard } from "../../services/myBoard";
 
 // Concluído abre com as mais recentes; o resto em "Ver todas"
 const DONE_PREVIEW = 10;
@@ -35,12 +36,16 @@ export default function MyBoard() {
   const [target, setTarget] = useState(null); // { column, before }
   const [showDone, setShowDone] = useState(false);
   const [mobileColumn, setMobileColumn] = useState("todo");
+  const [pipeline, setPipeline] = useState(null);
+  const [pipelineOpen, setPipelineOpen] = useState(false);
   const draggable = useMemo(canDrag, []);
   const today = toLocalISO();
 
   async function load() {
     try {
-      setCards(await getMyCards());
+      const [list, status] = await Promise.all([getMyCards(), getPipelineStatus()]);
+      setCards(list);
+      setPipeline(status);
       setError("");
     } catch (err) {
       console.error("Erro ao carregar o quadro:", err);
@@ -175,10 +180,16 @@ export default function MyBoard() {
             : `${summary.open} em aberto, ${summary.overdue} ${summary.overdue === 1 ? "atrasada" : "atrasadas"}, ${summary.doneThisWeek} ${summary.doneThisWeek === 1 ? "concluída" : "concluídas"} nesta semana.`
         }
         actions={
-          <Button variant="primary" onClick={() => setOpen({ board_column: "todo" })} disabled={loading || Boolean(error)}>
-            <Plus size={18} aria-hidden="true" />
-            Nova tarefa
-          </Button>
+          <>
+            <Button onClick={() => setPipelineOpen(true)} disabled={loading || Boolean(error)}>
+              <Code2 size={18} aria-hidden="true" />
+              Esteira
+            </Button>
+            <Button variant="primary" onClick={() => setOpen({ board_column: "todo" })} disabled={loading || Boolean(error)}>
+              <Plus size={18} aria-hidden="true" />
+              Nova tarefa
+            </Button>
+          </>
         }
       />
       <TaskViews />
@@ -273,7 +284,13 @@ export default function MyBoard() {
         </>
       )}
 
-      <BoardCardDialog card={open} today={today} onClose={() => setOpen(null)} onSave={save} onDelete={remove} />
+      <PipelineDialog
+        open={pipelineOpen}
+        status={pipeline}
+        onClose={() => setPipelineOpen(false)}
+        onChanged={async () => setPipeline(await getPipelineStatus())}
+      />
+      <BoardCardDialog card={open} today={today} pipelineOn={Boolean(pipeline)} onClose={() => setOpen(null)} onSave={save} onDelete={remove} />
     </div>
   );
 }
