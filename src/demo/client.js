@@ -896,9 +896,9 @@ function updateBoardCard(row, values) {
 }
 
 // Esteira: na demonstração a chave é de mentira e ninguém a usa
-let demoPipeline = { created_at: now(), last_used_at: null };
+let demoPipeline = { created_at: now(), last_used_at: null, full_board: false };
 const pipelineKeyCreate = () => {
-  demoPipeline = { created_at: now(), last_used_at: null };
+  demoPipeline = { created_at: now(), last_used_at: null, full_board: false };
   return "chave-de-demonstracao";
 };
 const pipelineKeyRevoke = () => {
@@ -1053,6 +1053,10 @@ const RPC = {
   staff_board_key_status: () => (demoPipeline ? [demoPipeline] : []),
   staff_board_key_create: pipelineKeyCreate,
   staff_board_key_revoke: pipelineKeyRevoke,
+  staff_board_key_set_full: ({ p_full }) => {
+    if (demoPipeline) demoPipeline.full_board = Boolean(p_full);
+    return null;
+  },
   my_staff_access: () => [{ can_view_health: true }],
   create_student_enrollment: createStudentEnrollment,
   public_enrollment_form: publicEnrollmentForm,

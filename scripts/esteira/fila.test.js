@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeCard, newInQueue, parseEnv } from "./fila.mjs";
+import { parseEnv } from "./conexao.mjs";
+import { describeCard, newInQueue } from "./fila.mjs";
 
 describe("fila da esteira", () => {
   it("lê o arquivo de ambiente com ou sem aspas", () => {
