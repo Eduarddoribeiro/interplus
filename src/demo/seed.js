@@ -707,6 +707,34 @@ export function buildSeed() {
     updated_at: stamp(-10),
     ...fields,
   });
+  // Meu quadro do visitante: um pouco de cada coluna
+  const staff_board_cards = [
+    ["Montar o calendário de 2027", "backlog", "medium", {}],
+    ["Pesquisar coletes novos", "backlog", "low", {}],
+    ["Ligar para a gráfica dos banners", "todo", "high", { due_date: iso(daysFromToday(-1)) }],
+    ["Fechar a lista do passeio", "todo", "critical", { due_date: iso(daysFromToday(0)), checklist: [{ text: "Autorizações", done: true }, { text: "Pagamentos", done: false }, { text: "Van", done: false }] }],
+    ["Organizar o almoxarifado", "todo", "low", { due_date: iso(daysFromToday(6)) }],
+    ["Revisar os cadastros dos alunos", "doing", "medium", { notes: "Começar pelos que entraram neste mês." }],
+    ["Enviar o recado de fim de ano", "done", "medium", { done_on: iso(daysFromToday(0)) }],
+    ["Conferir os uniformes que chegaram", "done", "medium", { done_on: iso(daysFromToday(-1)) }],
+    ["Atualizar o mural da recepção", "done", "low", { done_on: iso(daysFromToday(-8)) }],
+  ].map(([title, board_column, priority, fields], index) => ({
+    id: crypto.randomUUID(),
+    owner_id: "demo-user",
+    number: index + 1,
+    title,
+    notes: null,
+    board_column,
+    priority,
+    due_date: null,
+    checklist: [],
+    position: index,
+    done_on: null,
+    created_at: stamp(-12 + index),
+    updated_at: stamp(-12 + index),
+    ...fields,
+  }));
+
   const staff_tasks = [
     task(`Conferir mensalidades no ${BRAND.financeSystem}`, { area: "Financeiro", due_date: iso(daysFromToday(-2)), assigned_to: "demo-secretaria", repeat: "monthly" }),
     task("Mandar a lista da rodada para o grupo", { area: "Eventos", due_date: iso(daysFromToday(0)), assigned_to: "demo-user" }),
@@ -845,6 +873,7 @@ export function buildSeed() {
     event_participants,
     enrollment_invites,
     staff_tasks,
+    staff_board_cards,
     parent_survey_responses,
   };
 }

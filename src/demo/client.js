@@ -14,7 +14,7 @@ import { nextDueDate } from "../helpers/taskBoard";
 import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v9";
+const STORAGE_KEY = "demo-db-v10";
 const AUTH_KEY = "demo-signed-out";
 const FAMILY_KEY = "demo-family-phone";
 const OTP_KEY = "demo-family-otp";
@@ -83,6 +83,7 @@ const UUID_TABLES = new Set([
   "enrollment_invites",
   "enrollment_consents",
   "staff_tasks",
+  "staff_board_cards",
   "parent_survey_responses",
 ]);
 
@@ -336,8 +337,10 @@ class Query {
         ...(name === "staff_tasks"
           ? { status: "todo", repeat: "none", next_created: false, done_at: null, created_by: DEMO_USER.id }
           : {}),
+        ...(name === "staff_board_cards" ? newBoardCard() : {}),
         ...values,
       }));
+      if (name === "staff_board_cards") rows.forEach(stampBoardCard);
       table(name).push(...rows);
       persist();
     } else if (this.operation === "update") {
@@ -345,6 +348,7 @@ class Query {
       rows.forEach((row) =>
         name === "staff_tasks" ? updateStaffTask(row, this.values) : Object.assign(row, this.values),
       );
+      if (name === "staff_board_cards") rows.forEach(stampBoardCard);
       persist();
     } else if (this.operation === "delete") {
       rows = this.matching();
@@ -872,6 +876,16 @@ function updateStaffTask(row, values) {
   } else if (row.status !== "done") {
     row.done_at = null;
   }
+}
+
+/* Meu quadro: o mesmo que os gatilhos de staff_board_cards */
+function newBoardCard() {
+  const last = table("staff_board_cards").reduce((max, row) => Math.max(max, row.number), 0);
+  return { owner_id: DEMO_USER.id, number: last + 1 };
+}
+
+function stampBoardCard(row) {
+  row.done_on = row.board_column === "done" ? row.done_on ?? toLocalISO() : null;
 }
 
 const DEMO_STAFF = [
