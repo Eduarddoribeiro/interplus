@@ -6,7 +6,7 @@ Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o qu
 
 - **Guia do projeto** neste formato: próxima etapa em `docs/planejamento/estrutura-por-modulo.md`.
 - **Esteira** (card do Meu quadro vira PR): falta ligar a chave no Meu quadro, salvar em `.env.esteira` e testar com um card pequeno.
-- **MCP do Meu quadro:** falta aplicar `20261231150000_mcp_meu_quadro.sql`, mesclar e ligar a permissão. Depois: rotinas de conteúdo (`docs/planejamento/rotinas-de-conteudo.md`).
+- **MCP do Meu quadro:** no ar, com a chave conferida no banco real. Falta o usuário ligar o quadro inteiro e testar criar um card. Depois: rotinas de conteúdo (`docs/planejamento/rotinas-de-conteudo.md`).
 
 ## Pendências
 
