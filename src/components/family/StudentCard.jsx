@@ -10,7 +10,9 @@ import { birthLabel, enrollmentNumber, initials, scheduleLabel } from "../../hel
  * Inativo: preto e branco, sem escanear nada.
  * O resto (turma, local, nascimento, responsável) fica em CardDetails.
  */
-export default function StudentCard({ student, size = "md", onAddPhoto }) {
+// live: data e hora andando no rodapé (tela de mostrar no balcão),
+// no lugar da validade. Um print fica com a hora parada.
+export default function StudentCard({ student, size = "md", onAddPhoto, live = null }) {
   const active = student.status === "active";
   const big = size === "lg";
   const number = enrollmentNumber(student.entry_year, student.shirt_number);
@@ -83,12 +85,18 @@ export default function StudentCard({ student, size = "md", onAddPhoto }) {
         ) : null}
       </div>
 
-      <footer className={`flex items-center justify-between gap-3 bg-black/20 font-semibold ${big ? "px-5 py-2 text-sm" : "px-4 py-2 text-xs"}`}>
+      <footer className={`flex items-center justify-between gap-3 bg-black/20 font-semibold ${live ? "family-live-dark" : ""} ${big ? "px-5 py-2 text-sm" : "px-4 py-2 text-xs"}`}>
         <span className="flex items-center gap-2">
           <i className={`h-2 w-2 rounded-full ${active ? "animate-pulse bg-[#7CF0A4]" : "bg-[#bbb]"}`} />
           {active ? "Aluno ativo" : "Matrícula inativa"}
         </span>
-        {active && student.season ? <span className="tabular-nums text-white/90">Válida até dez/{student.season}</span> : null}
+        {live ? (
+          <span className="tabular-nums" aria-live="off">
+            {live.toLocaleDateString("pt-BR")} {live.toLocaleTimeString("pt-BR")}
+          </span>
+        ) : active && student.season ? (
+          <span className="tabular-nums text-white/90">Válida até dez/{student.season}</span>
+        ) : null}
       </footer>
     </article>
   );
