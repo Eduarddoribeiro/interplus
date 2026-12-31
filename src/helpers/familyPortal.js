@@ -139,7 +139,10 @@ export function partnerColors(name) {
   let hash = 0;
   for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
 
-  return PARTNER_PALETTE[hash % PARTNER_PALETTE.length];
+  // Mistura os bits altos: só o resto da divisão repetia muito a cor
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822519) >>> 0;
+
+  return PARTNER_PALETTE[(hash >>> 13) % PARTNER_PALETTE.length];
 }
 
 // "15%" -> { value: "15%", off: true }; "Avaliação grátis" -> { value: "Avaliação grátis", off: false }
@@ -180,6 +183,25 @@ export function scheduleLabel(modality, schedules = []) {
   }
 
   return [modality, when].filter(Boolean).join(", ");
+}
+
+// Semana de segunda a domingo, com os dias de treino marcados
+export function trainingWeek(schedules = []) {
+  const days = new Set(schedules.map((item) => item.weekday));
+  return Object.entries(WEEKDAY_SHORT).map(([weekday, label]) => ({
+    weekday: Number(weekday),
+    label,
+    on: days.has(Number(weekday)),
+  }));
+}
+
+// Busca de parceiros por nome, tipo ou cidade, sem ligar para acento
+export function searchPartners(partners, query) {
+  const plain = (text) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const wanted = plain(query).trim();
+  if (!wanted) return partners;
+
+  return partners.filter((item) => plain([item.name, item.category, item.city].join(" ")).includes(wanted));
 }
 
 // "2017-05-12" -> "12/05/2017"

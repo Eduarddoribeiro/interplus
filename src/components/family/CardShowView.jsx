@@ -13,10 +13,10 @@ import StudentCard from "./StudentCard";
  * só vira o celular.
  */
 
-// Largura em que o cartão é desenhado; depois é ampliado por inteiro
-// (transform), para crescer sem mudar as proporções do que está dentro
-const CARD_BASE = 340;
-const RATIO = 1.586;
+// Tamanho mínimo em que o cartão é desenhado; depois é ampliado por
+// inteiro (transform), para crescer sem mudar as proporções de dentro
+const BASE_H = 248;
+const BASE_W = 480;
 
 function readViewport() {
   const vv = window.visualViewport;
@@ -24,6 +24,8 @@ function readViewport() {
 }
 
 async function enterLandscape() {
+  // No computador (mouse) não faz sentido tomar o monitor inteiro
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
     await window.screen?.orientation?.lock?.("landscape");
@@ -136,10 +138,10 @@ export default function CardShowView({ student, onClose }) {
   const frameW = rotated ? viewport.h : viewport.w;
   const frameH = rotated ? viewport.w : viewport.h;
 
-  // O cartão cobre a tela inteira, sem borda: a altura fica a de um
-  // cartão de 340px e a largura estica até a tela; depois amplia tudo
-  const baseH = CARD_BASE / RATIO;
-  const scale = frameH / baseH;
+  // O cartão cobre a tela inteira, sem borda: é desenhado na
+  // proporção da tela, com espaço para todos os dados, e depois ampliado
+  const scale = Math.min(frameH / BASE_H, frameW / BASE_W);
+  const baseH = frameH / scale;
   const baseW = frameW / scale;
 
   return (

@@ -12,6 +12,7 @@
 import { STUDENT_TASKS } from "../constants/studentTasks";
 import { BRAND, BRAND_KEY } from "../constants/brand";
 import { SURVEY_SEASON } from "../constants/parentSurvey";
+import { DEMO_PORTRAITS } from "./portraits";
 
 const STUDENT_TASK_DAYS = STUDENT_TASKS.map((task) => [task.kind, task.days]);
 
@@ -785,7 +786,8 @@ export function buildSeed() {
     if (second) second.guardian_id = familyLink.guardian_id;
 
     // Turma para a carteirinha mostrar tudo
-    familyKids.forEach((student) => {
+    familyKids.forEach((student, index) => {
+      student.card_photo_path = DEMO_PORTRAITS[index];
       const enrollment = enrollments.find((row) => row.student_id === student.id);
       const link = enrollment && training_group_categories.find((row) => row.category_id === enrollment.category_id);
       if (enrollment && link) enrollment.training_group_id = link.training_group_id;

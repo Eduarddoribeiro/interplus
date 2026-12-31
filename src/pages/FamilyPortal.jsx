@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CreditCard, Home, LogOut, Store } from "lucide-react";
+import { CreditCard, Home, LayoutGrid, Search, Store, UserRound } from "lucide-react";
 
 import FamilyLogin from "../components/family/FamilyLogin";
-import StudentCard, { CardDetails } from "../components/family/StudentCard";
-import FamilyHome from "../components/family/FamilyHome";
+import StudentCard from "../components/family/StudentCard";
+import FamilyHome, { categoryIcon } from "../components/family/FamilyHome";
+import FamilyProfile from "../components/family/FamilyProfile";
 import CardShowView from "../components/family/CardShowView";
 import PartnerSheet, { PartnerLogo } from "../components/family/PartnerSheet";
 import { BRAND } from "../constants/brand";
-import { discountLabel, formatPhoneInput, isFamilySession, partnerCategories, whatsappLink } from "../helpers/familyPortal";
+import { discountLabel, formatPhoneInput, initials, isFamilySession, partnerCategories, searchPartners, whatsappLink } from "../helpers/familyPortal";
 import { errorMessage } from "../helpers/errorMessage";
 import { supabase } from "../lib/supabase";
 import { getActivePartners, getFamilyHome, signOutFamily, uploadCardPhoto } from "../services/family";
 
 /*
  * Portal da Família (/familia), fase 1: entrar pelo celular, ver a
- * carteirinha de cada filho e os parceiros com desconto.
+ * carteirinha de cada filho, os parceiros com desconto e o perfil.
  */
 export default function FamilyPortal() {
   const [session, setSession] = useState(undefined);
@@ -43,6 +44,7 @@ const TABS = [
   { id: "home", label: "Início", icon: Home },
   { id: "card", label: "Carteirinha", icon: CreditCard },
   { id: "partners", label: "Parceiros", icon: Store },
+  { id: "profile", label: "Perfil", icon: UserRound },
 ];
 
 function FamilyApp({ phone }) {
@@ -53,6 +55,7 @@ function FamilyApp({ phone }) {
   const [showing, setShowing] = useState(null);
   const [partner, setPartner] = useState(null);
   const [category, setCategory] = useState(null);
+  const [query, setQuery] = useState("");
   const [uploading, setUploading] = useState(null);
   const [photoError, setPhotoError] = useState("");
   const fileRef = useRef(null);
@@ -85,7 +88,7 @@ function FamilyApp({ phone }) {
   const students = useMemo(() => home?.students ?? [], [home]);
   const activeStudents = students.filter((student) => student.status === "active");
   const categories = useMemo(() => partnerCategories(partners), [partners]);
-  const shown = category ? partners.filter((item) => item.category === category) : partners;
+  const shown = searchPartners(category ? partners.filter((item) => item.category === category) : partners, query);
 
   function askPhoto(studentId) {
     photoFor.current = studentId;
@@ -123,14 +126,16 @@ function FamilyApp({ phone }) {
       <header className="sticky top-0 z-30 border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-md items-center justify-between px-5">
           <img src={BRAND.logo} alt={BRAND.logoAlt} className="h-auto w-28" />
-          <button
-            type="button"
-            onClick={signOutFamily}
-            className="flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted hover:bg-canvas hover:text-ink"
-          >
-            <LogOut size={18} aria-hidden="true" />
-            Sair
-          </button>
+          {home && students.length ? (
+            <button
+              type="button"
+              onClick={() => setTab("profile")}
+              aria-label="Abrir o perfil"
+              className="grid h-11 w-11 place-items-center rounded-full bg-inter-red-light pt-0.5 font-display text-xl text-inter-red-dark"
+            >
+              {initials(home.guardianName)}
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -155,6 +160,7 @@ function FamilyApp({ phone }) {
             onOpenPartner={setPartner}
             onPickCategory={(item) => {
               setCategory(item);
+              setQuery("");
               setTab("partners");
             }}
           />
@@ -169,13 +175,13 @@ function FamilyApp({ phone }) {
             {students.map((student) => (
               <section key={student.id} aria-label={student.name}>
                 <StudentCard student={student} onAddPhoto={() => askPhoto(student.id)} />
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-3">
                   <button
                     type="button"
                     onClick={() => setShowing(student.id)}
                     className="h-12 rounded-lg bg-inter-red font-semibold text-white hover:bg-inter-red-dark"
                   >
-                    Mostrar
+                    Mostrar carteirinha
                   </button>
                   <button
                     type="button"
@@ -185,9 +191,6 @@ function FamilyApp({ phone }) {
                   >
                     {uploading === student.id ? "Enviando…" : student.photo ? "Trocar foto" : "Pôr foto"}
                   </button>
-                </div>
-                <div className="mt-3">
-                  <CardDetails student={student} />
                 </div>
                 {student.status !== "active" ? (
                   <p className="mt-2 text-sm text-muted">
@@ -201,31 +204,57 @@ function FamilyApp({ phone }) {
               Use uma foto de rosto, de frente e com fundo claro, como de documento. Só a família e a escola veem.
             </p>
           </div>
+        ) : tab === "profile" ? (
+          <FamilyProfile
+            guardianName={home.guardianName}
+            phone={phone}
+            students={students}
+            onShowCard={setShowing}
+            onSignOut={signOutFamily}
+          />
         ) : (
           <div className="px-5 py-6">
             <h1 className="font-display text-4xl leading-none text-ink">Parceiros</h1>
-            <p className="mt-1 text-muted">Mostre a carteirinha aberta no balcão para ganhar o desconto.</p>
+            <p className="mt-1 text-muted">Mostre a carteirinha no caixa e ganhe o desconto.</p>
+
+            <label className="relative mt-4 block">
+              <span className="sr-only">Buscar parceiro</span>
+              <Search size={20} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Buscar pizza, ótica, farmácia"
+                className="h-12 w-full rounded-xl border border-line bg-white pl-12 pr-4 text-base text-ink placeholder:text-muted focus:border-ink focus:outline-none"
+              />
+            </label>
 
             {categories.length > 1 ? (
-              <div role="group" aria-label="Filtrar por tipo" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5">
-                {[null, ...categories].map((item) => (
-                  <button
-                    key={item ?? "all"}
-                    type="button"
-                    aria-pressed={category === item}
-                    onClick={() => setCategory(item)}
-                    className={`h-11 shrink-0 rounded-lg border px-4 text-sm font-medium ${category === item ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`}
-                  >
-                    {item ?? "Todos"}
-                  </button>
-                ))}
+              <div role="group" aria-label="Filtrar por tipo" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+                {[null, ...categories].map((item) => {
+                  const Icon = item ? categoryIcon(item) : LayoutGrid;
+                  return (
+                    <button
+                      key={item ?? "all"}
+                      type="button"
+                      aria-pressed={category === item}
+                      onClick={() => setCategory(item)}
+                      className={`flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium ${category === item ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"}`}
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                      {item ?? "Todos"}
+                    </button>
+                  );
+                })}
               </div>
             ) : null}
 
             {shown.length ? (
               <PartnerList partners={shown} onOpen={setPartner} />
             ) : (
-              <p className="mt-6 text-muted">Os parceiros aparecem aqui assim que a escola cadastrar.</p>
+              <p className="mt-6 text-muted">
+                {partners.length ? "Nenhum parceiro com essa busca. Tente outro nome ou toque em Todos." : "Os parceiros aparecem aqui assim que a escola cadastrar."}
+              </p>
             )}
           </div>
         )}
@@ -233,14 +262,14 @@ function FamilyApp({ phone }) {
 
       {students.length ? (
         <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
-          <div className="mx-auto grid h-16 max-w-md grid-cols-3">
+          <div className="mx-auto grid h-16 max-w-md grid-cols-4">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
                 aria-current={tab === id ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 text-xs font-medium ${tab === id ? "text-ink" : "text-muted"}`}
+                className={`flex flex-col items-center justify-center gap-1 text-xs ${tab === id ? "font-semibold text-inter-red" : "font-medium text-muted"}`}
               >
                 <Icon size={22} aria-hidden="true" strokeWidth={tab === id ? 2.4 : 1.8} />
                 {label}
@@ -268,7 +297,7 @@ function FamilyApp({ phone }) {
 
 function PartnerList({ partners, onOpen }) {
   return (
-    <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl bg-white">
+    <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white">
       {partners.map((item) => (
         <li key={item.id}>
           <button type="button" onClick={() => onOpen(item)} className="flex w-full items-center gap-3 p-4 text-left">
