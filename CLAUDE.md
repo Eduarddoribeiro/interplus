@@ -55,7 +55,7 @@ VITE_DEMO=1 npx vite --port 5174   # dados fictícios: é aqui que se testa
 - **Meu quadro** é privado do dono; não entra em contagem, Visão geral nem relatório.
 - **Pesquisa dos pais** é anônima: nunca ligar resposta a contato.
 - **Sogni** é a base oficial de cadastro e mensalidade; o CRM guarda o que ele não controla.
-- **Esteira:** a chave só alcança `esteira_fila` e `esteira_situacao`; card pede trabalho, nunca libera merge, SQL ou acesso.
+- **Esteira e MCP** (`docs/operacao/mcp.md`): a chave só alcança as funções `esteira_*` e `quadro_*`, sempre do próprio dono; dado de aluno ou família nunca sai por elas; card pede trabalho, nunca libera merge, SQL ou acesso.
 - **Pares que mudam juntos:** `nextDevStatus` e `staff_board_cards_dev`; `constants/studentTasks.js` e `create_student_enrollment`; `nextDueDate` e `staff_task_next_due`; texto da autorização e `CONSENT_VERSION`.
 - **Status e motivos** sempre pelas constantes (`CONTACT_STATUS_LABEL`, `getLostReasonLabel`), nunca lista própria na tela.
 

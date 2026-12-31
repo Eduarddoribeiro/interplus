@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Button, Dialog, DialogActions, inputClass } from "../../ui";
 import { errorMessage } from "../../../helpers/errorMessage";
-import { createPipelineKey, revokePipelineKey } from "../../../services/myBoard";
+import { createPipelineKey, revokePipelineKey, setPipelineFullBoard } from "../../../services/myBoard";
 
 const when = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
@@ -93,7 +93,30 @@ export default function PipelineDialog({ open, status, onClose, onChanged }) {
           <li>Arraste para Em andamento: é a ordem de começar.</li>
           <li>A tarefa mostra a dúvida ou o link para revisar. Nada vai ao ar sem o seu ok.</li>
         </ol>
-        <p className="text-muted">O Claude só lê as tarefas marcadas e em andamento. Não escreva nome de aluno nem telefone nelas.</p>
+        <p className="text-muted">
+          {status?.full_board
+            ? "O Claude vê e muda o quadro inteiro, mas não apaga nada. Não escreva nome de aluno nem telefone nas tarefas."
+            : "O Claude só lê as tarefas marcadas e em andamento. Não escreva nome de aluno nem telefone nelas."}
+        </p>
+
+        {status ? (
+          <label className="flex items-start gap-2 rounded-lg border border-line p-3">
+            <input
+              type="checkbox"
+              checked={Boolean(status.full_board)}
+              disabled={busy}
+              onChange={(event) => {
+                const full = event.target.checked;
+                run(() => setPipelineFullBoard(full));
+              }}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
+            />
+            <span>
+              <span className="font-medium">Deixar o Claude usar o quadro inteiro</span>
+              <span className="block text-muted">Para pedir na conversa: ver, criar, editar e mover tarefas. Trocar a chave desliga.</span>
+            </span>
+          </label>
+        ) : null}
 
         {line ? (
           <div>

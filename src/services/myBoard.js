@@ -58,7 +58,7 @@ export async function deleteCard(id) {
 
 /* Esteira: chave que deixa o script ler a fila de programação */
 
-// null quando está desligada; senão { created_at, last_used_at }
+// null quando está desligada; senão { created_at, last_used_at, full_board }
 export async function getPipelineStatus() {
   const { data, error } = await supabase.rpc("staff_board_key_status");
   if (error) throw error;
@@ -75,5 +75,11 @@ export async function createPipelineKey() {
 
 export async function revokePipelineKey() {
   const { error } = await supabase.rpc("staff_board_key_revoke");
+  if (error) throw error;
+}
+
+// Deixa (ou não) o Claude ver e mudar o quadro inteiro, pelo MCP
+export async function setPipelineFullBoard(full) {
+  const { error } = await supabase.rpc("staff_board_key_set_full", { p_full: full });
   if (error) throw error;
 }

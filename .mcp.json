@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "meu-quadro": { "command": "node", "args": ["scripts/mcp/servidor.mjs"] }
+  }
+}

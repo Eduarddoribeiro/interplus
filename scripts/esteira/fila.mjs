@@ -9,20 +9,11 @@
  *
  * A chave fica em .env.esteira (fora do git) e nunca é mostrada.
  */
-import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const POLL_MS = 60_000;
+import { connect } from "./conexao.mjs";
 
-export function parseEnv(text) {
-  return Object.fromEntries(
-    text
-      .split(/\r?\n/)
-      .map((line) => line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/))
-      .filter(Boolean)
-      .map(([, name, value]) => [name, value.replace(/^(["'])(.*)\1$/, "$2")]),
-  );
-}
+const POLL_MS = 60_000;
 
 export function describeCard(card) {
   const checklist = (card.checklist ?? []).map((item) => `- [${item.done ? "x" : " "}] ${item.text}`);
@@ -36,33 +27,6 @@ export function newInQueue(cards, seen) {
   seen.clear();
   waiting.forEach((card) => seen.add(card.number));
   return fresh;
-}
-
-function connect() {
-  const env = [".env", ".env.esteira"].filter(existsSync).reduce((all, file) => ({ ...all, ...parseEnv(readFileSync(file, "utf8")) }), {});
-  const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: apikey, ESTEIRA_CHAVE: key } = env;
-  if (!url || !apikey) throw new Error("Faltam os dados do Supabase no .env.");
-  if (!key) throw new Error("Falta a chave: no Meu quadro, abra Esteira, copie a linha e salve em .env.esteira.");
-
-  return async (name, params = {}) => {
-    const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
-      method: "POST",
-      headers: { apikey, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_key: key, ...params }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    const text = await response.text();
-    if (!response.ok) {
-      let message = `erro ${response.status}`;
-      try {
-        message = JSON.parse(text).message ?? message;
-      } catch {
-        // resposta sem JSON: fica o número do erro
-      }
-      throw new Error(message);
-    }
-    return text ? JSON.parse(text) : null;
-  };
 }
 
 async function watch(rpc) {

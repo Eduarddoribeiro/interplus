@@ -54,3 +54,4 @@ Uma linha por mudança, a mais nova no fim. Entra no mesmo PR da mudança.
 - 2026-12-31: Meu quadro (`/admin/tarefas/meu-quadro`): quadro pessoal com Backlog, A fazer, Em andamento e Concluído, checklist, prioridade e registro de tarefas já feitas com a data. SQL `20261231130000_meu_quadro.sql`.
 - 2026-12-31: guia do projeto reorganizado: `CLAUDE.md` curto, regras por módulo em `docs/regras-negocio/`, situação dos SQLs em `docs/operacao/banco.md`, travas de git e de comando, e testes que conferem a documentação. Sem mudança de tela e sem SQL.
 - 2026-12-31: esteira no Meu quadro: card marcado como "Programação do CRM" e em andamento entra na fila do Claude, que devolve dúvida ou link do PR no card. SQL `20261231140000_esteira.sql`.
+- 2026-12-31: MCP do Meu quadro (`scripts/mcp`): o Claude vê, cria, edita e move cards pela conversa, com permissão própria no botão Esteira. SQL `20261231150000_mcp_meu_quadro.sql`. Plano das rotinas de conteúdo do Instagram.
