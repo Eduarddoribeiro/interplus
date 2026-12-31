@@ -11,6 +11,28 @@ import { openedAtLabel } from "../../helpers/familyPortal";
  */
 export default function CardShowView({ student, onClose }) {
   const [now, setNow] = useState(() => new Date());
+  // Escondida quando o app sai da frente (troca de apps, outra aba):
+  // a prévia do sistema não guarda a carteirinha, e para mostrar de
+  // novo é preciso tocar, com a hora atualizada
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    function hide() {
+      setHidden(true);
+    }
+    function onVisibility() {
+      if (document.visibilityState !== "visible") hide();
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", hide);
+    window.addEventListener("pagehide", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", hide);
+      window.removeEventListener("pagehide", hide);
+    };
+  }, []);
   const closeRef = useRef(null);
 
   useEffect(() => {
@@ -45,7 +67,7 @@ export default function CardShowView({ student, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label={`Carteirinha de ${student.name}`}
-      className="fixed inset-0 z-50 flex flex-col bg-white"
+      className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white"
     >
       <div className="flex items-center justify-between px-5 pt-5">
         <p className="text-sm text-muted">Mostre esta tela no parceiro</p>
@@ -60,8 +82,22 @@ export default function CardShowView({ student, onClose }) {
         </button>
       </div>
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pb-8">
-        <StudentCard student={student} size="lg" />
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-5 pb-8">
+        {hidden ? (
+          <button
+            type="button"
+            onClick={() => {
+              setNow(new Date());
+              setHidden(false);
+            }}
+            className="flex min-h-[28rem] flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-canvas px-6 text-center"
+          >
+            <span className="font-display text-3xl leading-none text-ink">Toque para mostrar a carteirinha</span>
+            <span className="text-sm text-muted">Ela some quando você sai do app, para não ficar guardada em print.</span>
+          </button>
+        ) : (
+          <StudentCard student={student} size="lg" />
+        )}
 
         <div className={`family-live rounded-xl px-5 py-4 text-center ${active ? "bg-inter-red-light" : "bg-canvas"}`}>
           <p className="text-sm text-muted">Aberta agora, em</p>
@@ -73,7 +109,7 @@ export default function CardShowView({ student, onClose }) {
 
         <p className="text-center text-sm text-muted">
           {active
-            ? "O relógio andando e a data de hoje mostram que não é um print."
+            ? "Aumente o brilho da tela e mostre no caixa do parceiro. O relógio andando mostra que não é um print."
             : "Matrícula inativa: a carteirinha fica em preto e branco e não vale desconto."}
         </p>
       </div>

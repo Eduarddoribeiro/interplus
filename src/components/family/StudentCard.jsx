@@ -1,79 +1,113 @@
 import { Camera } from "lucide-react";
 
 import { BRAND } from "../../constants/brand";
-import { initials, splitName } from "../../helpers/familyPortal";
+import { birthLabel, enrollmentNumber, initials, scheduleLabel } from "../../helpers/familyPortal";
 
 /*
- * Carteirinha do aluno. Ativo: vermelho da escola. Inativo: preto e
- * branco, para o parceiro ver de longe, sem escanear nada.
+ * Carteirinha do aluno. Ativo: faixa vermelha e rodapé verde. Inativo:
+ * a carteirinha inteira em preto e branco, para o parceiro ver de longe,
+ * sem escanear nada.
  */
 export default function StudentCard({ student, size = "md", onAddPhoto }) {
   const active = student.status === "active";
-  const { first, last } = splitName(student.name);
   const big = size === "lg";
+  const number = enrollmentNumber(student.entry_year, student.shirt_number);
+
+  const rows = [
+    ["Categoria", student.category],
+    ["Nascimento", birthLabel(student.birth_date)],
+    ["Turma", scheduleLabel(student.modality, student.schedules)],
+    ["Local", student.location],
+    ["Matrícula", number && `nº ${number}`],
+    ["Responsável", student.guardian],
+  ].filter(([, value]) => value);
 
   return (
     <article
       aria-label={`Carteirinha de ${student.name}, ${active ? "aluno ativo" : "matrícula inativa"}`}
-      className={[
-        "relative isolate overflow-hidden rounded-2xl text-white",
-        active ? "bg-inter-red" : "bg-ink grayscale",
-        big ? "p-6" : "p-4",
-      ].join(" ")}
+      className={`relative isolate select-none overflow-hidden rounded-2xl border border-line bg-white ${active ? "" : "grayscale"}`}
+      style={{ WebkitTouchCallout: "none" }}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
     >
+      <header
+        className={`flex items-center justify-between gap-3 text-white ${big ? "px-6 py-5" : "px-5 py-4"}`}
+        style={{
+          background:
+            "repeating-linear-gradient(115deg, transparent 0 18px, rgb(255 255 255 / 0.06) 18px 36px), linear-gradient(160deg, #C8102E, #A90E27)",
+        }}
+      >
+        <img src={BRAND.logoWhite} alt={BRAND.logoAlt} className={big ? "h-auto w-32" : "h-auto w-28"} />
+        <p className="text-right leading-tight">
+          <span className="block text-sm font-semibold">Carteirinha do aluno</span>
+          {student.season ? (
+            <span className="block font-display text-3xl font-semibold leading-none tabular-nums">{student.season}</span>
+          ) : null}
+        </p>
+      </header>
+
       {/* Escudo grande ao fundo, só textura */}
       <img
         src={BRAND.shield}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-10 -right-8 -z-10 h-auto w-56 opacity-10 brightness-0 invert"
+        className="pointer-events-none absolute -right-12 top-32 -z-10 h-auto w-64 opacity-[0.07]"
       />
 
-      <div className="flex items-start justify-between gap-3">
-        <img src={BRAND.logoWhite} alt={BRAND.logoAlt} className={big ? "h-auto w-28" : "h-auto w-20"} />
-        <span className={`text-right font-medium ${big ? "text-sm" : "text-xs"}`}>
+      <div className={big ? "px-6 pt-5" : "px-5 pt-4"}>
+        <div className="flex items-end gap-5">
+          <div className={`shrink-0 overflow-hidden rounded-xl border-4 border-canvas bg-canvas ${big ? "h-40 w-32" : "h-32 w-[6.5rem]"}`}>
+            {student.photo ? (
+              <img src={student.photo} alt={`Foto de ${student.name}`} className="h-full w-full object-cover" />
+            ) : onAddPhoto ? (
+              <button
+                type="button"
+                onClick={onAddPhoto}
+                className="flex h-full w-full flex-col items-center justify-center gap-1 text-sm font-medium text-ink"
+              >
+                <Camera size={22} aria-hidden="true" />
+                Pôr foto
+              </button>
+            ) : (
+              <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-4xl text-muted">
+                {initials(student.name)}
+              </span>
+            )}
+          </div>
+
+          {student.shirt_number ? (
+            <p className="pb-1">
+              <span className="block text-sm font-medium text-muted">{student.goalkeeper ? "Camisa, goleiro" : "Camisa"}</span>
+              <span className={`block font-display font-semibold leading-[0.85] text-inter-red tabular-nums ${big ? "text-8xl" : "text-7xl"}`}>
+                {student.shirt_number}
+              </span>
+            </p>
+          ) : null}
+        </div>
+
+        <h2 className={`mt-4 break-words font-display font-semibold leading-none text-ink ${big ? "text-[2.75rem]" : "text-4xl"}`}>
+          {student.name}
+        </h2>
+
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 pb-5">
+          {rows.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="break-words font-medium text-ink tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <footer
+        className={`flex items-center justify-between gap-3 px-5 py-3 font-semibold ${active ? "bg-ok-soft text-ok" : "bg-canvas text-muted"}`}
+      >
+        <span className="flex items-center gap-2">
+          <i className={`h-2.5 w-2.5 rounded-full ${active ? "bg-ok" : "bg-muted"}`} />
           {active ? "Aluno ativo" : "Matrícula inativa"}
-          {student.season ? <span className="block font-normal text-white/80">Temporada {student.season}</span> : null}
         </span>
-      </div>
-
-      <div className={`flex items-end gap-4 ${big ? "mt-8" : "mt-5"}`}>
-        <div className={`relative shrink-0 overflow-hidden rounded-xl bg-white/15 ring-2 ring-white/70 ${big ? "h-36 w-28" : "h-24 w-[4.5rem]"}`}>
-          {student.photo ? (
-            <img src={student.photo} alt={`Foto de ${student.name}`} className="h-full w-full object-cover" />
-          ) : onAddPhoto ? (
-            <button
-              type="button"
-              onClick={onAddPhoto}
-              className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-medium text-white"
-            >
-              <Camera size={20} aria-hidden="true" />
-              Pôr foto
-            </button>
-          ) : (
-            <span aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-3xl">
-              {initials(student.name)}
-            </span>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <p className={`font-display leading-none ${big ? "text-5xl" : "text-4xl"}`}>{first}</p>
-          {last ? <p className={`break-words text-white/90 ${big ? "text-lg" : "text-sm"}`}>{last}</p> : null}
-          <p className={`mt-2 text-white/90 ${big ? "text-base" : "text-sm"}`}>
-            {[student.category, student.goalkeeper ? "Goleiro" : null].filter(Boolean).join(", ") || BRAND.shortName}
-          </p>
-        </div>
-
-        {student.shirt_number ? (
-          <p className="shrink-0 text-right">
-            <span className="sr-only">Camisa </span>
-            <span className={`block font-display leading-none tabular-nums ${big ? "text-7xl" : "text-5xl"}`}>
-              {student.shirt_number}
-            </span>
-          </p>
-        ) : null}
-      </div>
+        {active && student.season ? <span className="tabular-nums">Válida até dez/{student.season}</span> : null}
+      </footer>
     </article>
   );
 }

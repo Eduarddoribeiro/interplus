@@ -783,6 +783,13 @@ export function buildSeed() {
   if (familyKids.length === 2 && familyLink) {
     const second = student_guardians.find((link) => link.student_id === familyKids[1].id);
     if (second) second.guardian_id = familyLink.guardian_id;
+
+    // Turma para a carteirinha mostrar tudo
+    familyKids.forEach((student) => {
+      const enrollment = enrollments.find((row) => row.student_id === student.id);
+      const link = enrollment && training_group_categories.find((row) => row.category_id === enrollment.category_id);
+      if (enrollment && link) enrollment.training_group_id = link.training_group_id;
+    });
   }
 
   const partners = [

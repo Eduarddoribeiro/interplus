@@ -149,3 +149,48 @@ export function discountLabel(discount) {
 
   return match ? { value: match[1].replace(/\s/g, ""), off: true } : { value: text, off: false };
 }
+
+const WEEKDAY_SHORT = { 1: "seg", 2: "ter", 3: "qua", 4: "qui", 5: "sex", 6: "sáb", 7: "dom" };
+
+// "18:00:00" -> "18h"; "18:30" -> "18h30"
+export function shortTime(time) {
+  const [h, m] = String(time ?? "").split(":");
+  if (!h) return "";
+  return `${Number(h)}h${m && m !== "00" ? m : ""}`;
+}
+
+function joinPt(items) {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
+}
+
+// Turma na carteirinha: "Futsal, ter e qui 18h" (ou "ter 18h e qui 19h")
+export function scheduleLabel(modality, schedules = []) {
+  const list = [...schedules]
+    .filter((item) => WEEKDAY_SHORT[item.weekday])
+    .sort((a, b) => a.weekday - b.weekday || String(a.start_time).localeCompare(String(b.start_time)));
+
+  let when = "";
+  if (list.length) {
+    const times = new Set(list.map((item) => shortTime(item.start_time)));
+    when =
+      times.size === 1
+        ? `${joinPt([...new Set(list.map((item) => WEEKDAY_SHORT[item.weekday]))])} ${[...times][0]}`
+        : joinPt(list.map((item) => `${WEEKDAY_SHORT[item.weekday]} ${shortTime(item.start_time)}`));
+  }
+
+  return [modality, when].filter(Boolean).join(", ");
+}
+
+// "2017-05-12" -> "12/05/2017"
+export function birthLabel(iso) {
+  const match = String(iso ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+}
+
+// Número de matrícula da carteirinha: ano de entrada + camisa (única na
+// escola toda). 2026 e 10 -> "2026-0010". Sem um dos dois, não tem número.
+export function enrollmentNumber(entryYear, shirtNumber) {
+  if (!entryYear || shirtNumber == null || shirtNumber === "") return "";
+  return `${entryYear}-${String(shirtNumber).padStart(4, "0")}`;
+}

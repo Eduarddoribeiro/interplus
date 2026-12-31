@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  birthLabel,
   discountLabel,
   discountValue,
+  enrollmentNumber,
   featuredPartners,
   formatPhoneInput,
   initials,
@@ -14,6 +16,8 @@ import {
   partnerCategories,
   partnerColors,
   PARTNER_PALETTE,
+  scheduleLabel,
+  shortTime,
   splitName,
   whatsappLink,
 } from "./familyPortal";
@@ -127,5 +131,42 @@ describe("cores e desconto dos parceiros", () => {
     expect(discountLabel("15%")).toEqual({ value: "15%", off: true });
     expect(discountLabel("20 % off")).toEqual({ value: "20%", off: true });
     expect(discountLabel("Avaliação grátis")).toEqual({ value: "Avaliação grátis", off: false });
+  });
+});
+
+describe("turma e nascimento na carteirinha", () => {
+  it("hora curta", () => {
+    expect(shortTime("18:00:00")).toBe("18h");
+    expect(shortTime("18:30")).toBe("18h30");
+    expect(shortTime(null)).toBe("");
+  });
+
+  it("mesmo horário junta os dias; horários diferentes vão por dia", () => {
+    expect(scheduleLabel("Futsal", [{ weekday: 4, start_time: "18:00:00" }, { weekday: 2, start_time: "18:00:00" }])).toBe("Futsal, ter e qui 18h");
+    expect(scheduleLabel("Futsal", [{ weekday: 2, start_time: "18:00" }, { weekday: 5, start_time: "19:30" }])).toBe("Futsal, ter 18h e sex 19h30");
+    expect(scheduleLabel("Society", [{ weekday: 1, start_time: "9:00" }, { weekday: 3, start_time: "9:00" }, { weekday: 5, start_time: "9:00" }])).toBe("Society, seg, qua e sex 9h");
+  });
+
+  it("sem horário ou sem modalidade", () => {
+    expect(scheduleLabel("Futsal", [])).toBe("Futsal");
+    expect(scheduleLabel(null, [{ weekday: 6, start_time: "10:00" }])).toBe("sáb 10h");
+    expect(scheduleLabel(null, [])).toBe("");
+  });
+
+  it("nascimento", () => {
+    expect(birthLabel("2017-05-12")).toBe("12/05/2017");
+    expect(birthLabel(null)).toBe("");
+  });
+});
+
+describe("número de matrícula", () => {
+  it("ano de entrada + camisa com 4 dígitos", () => {
+    expect(enrollmentNumber(2026, 10)).toBe("2026-0010");
+    expect(enrollmentNumber(2025, 142)).toBe("2025-0142");
+  });
+
+  it("sem ano ou sem camisa, sem número", () => {
+    expect(enrollmentNumber(null, 10)).toBe("");
+    expect(enrollmentNumber(2026, null)).toBe("");
   });
 });
