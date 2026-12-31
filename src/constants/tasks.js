@@ -1,6 +1,6 @@
 /*
  * Tarefas da equipe: colunas do quadro, áreas e repetição.
- * Ver docs/features/tarefas-equipe.md.
+ * Ver docs/planejamento/tarefas-equipe.md.
  */
 
 export const TASK_COLUMNS = [
