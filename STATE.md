@@ -4,10 +4,8 @@ Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o qu
 
 ## Agora (2026-12-31)
 
-- **Meu quadro** (PR #85): falta conferir o SQL no banco e mesclar.
-- **`/login`** (PR #86): falta mesclar.
 - **Guia do projeto** neste formato: próxima etapa em `docs/planejamento/estrutura-por-modulo.md`.
-- **Esteira** (card do Meu quadro vira PR): `/esteira` com cards colados; a parte automática espera ok em `docs/planejamento/esteira.md`.
+- **Esteira** (card do Meu quadro vira PR): falta ligar a chave no Meu quadro, salvar em `.env.esteira` e testar com um card pequeno.
 
 ## Pendências
 

@@ -1,7 +1,7 @@
-import { AlignLeft, Check, CheckSquare } from "lucide-react";
+import { AlignLeft, Check, CheckSquare, Code2 } from "lucide-react";
 
-import { BOARD_PRIORITIES } from "../../../constants/myBoard";
-import { isOverdue } from "../../../helpers/myBoard";
+import { BOARD_PRIORITIES, DEV_STATUS } from "../../../constants/myBoard";
+import { devStage, isOverdue } from "../../../helpers/myBoard";
 
 const shortDay = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
@@ -14,7 +14,8 @@ export default function BoardCard({ card, today, busy, draggable, dropBefore, on
   const overdue = isOverdue(card, today);
   const priority = BOARD_PRIORITIES.find((item) => item.value === card.priority) ?? BOARD_PRIORITIES[1];
   const checked = card.checklist.filter((item) => item.done).length;
-  const hasMeta = done || card.due_date || card.notes || card.checklist.length > 0;
+  const stage = DEV_STATUS[devStage(card)];
+  const hasMeta = done || card.is_dev || card.due_date || card.notes || card.checklist.length > 0;
 
   return (
     <li
@@ -54,6 +55,12 @@ export default function BoardCard({ card, today, busy, draggable, dropBefore, on
               <span className={`rounded px-1.5 py-0.5 font-semibold tabular-nums ${overdue ? "bg-alert-soft text-alert-text" : card.due_date === today ? "bg-attention-soft text-attention-text" : "bg-canvas"}`}>
                 {overdue ? "Venceu " : card.due_date === today ? "Hoje, " : ""}
                 {shortDay(card.due_date)}
+              </span>
+            ) : null}
+            {card.is_dev ? (
+              <span className={`inline-flex items-center gap-1 font-semibold ${stage?.tone ?? ""}`}>
+                <Code2 size={14} aria-hidden="true" />
+                {stage?.label ?? "Programação"}
               </span>
             ) : null}
             {card.notes ? <AlignLeft size={14} aria-label="Tem descrição" /> : null}

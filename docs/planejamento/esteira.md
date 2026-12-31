@@ -1,6 +1,6 @@
 # Esteira: do Meu quadro ao PR
 
-Status: o comando `/esteira` funciona com cards colados. A leitura automática espera decisão, porque mexe em banco e segurança.
+Status: aprovado em 2026-12-31 e implementado. SQL aplicado e conferido. Falta ligar a chave e testar com um card real.
 
 ## O pedido
 
@@ -10,7 +10,7 @@ Colocar um card no Meu quadro, arrastar, e o Claude fazer a tarefa quando for pr
 
 1. O card ganha a marca **"Programação do CRM"**. Só card marcado entra: tarefa da escola nunca sai do quadro, e o Claude não precisa adivinhar.
 2. Arrastar o card marcado para **Em andamento** é a ordem de começar. Backlog e A fazer continuam sendo só lista.
-3. O Claude Code, aberto no computador, confere a fila de tempos em tempos (`/loop`), faz o card e abre o PR.
+3. O Claude Code, aberto no computador, vigia a fila a cada minuto (`/esteira vigiar`), faz o card e abre o PR.
 4. O card mostra a situação: na fila, fazendo, com dúvida (e qual), PR pronto (com o link).
 5. O usuário revisa, aprova o merge e arrasta para Concluído.
 
@@ -25,13 +25,13 @@ O Claude não ganha acesso ao banco. Ganha uma chave que só abre a fila:
 ## Segurança
 
 - **Quem poderia abusar:** quem tiver a chave leria os cards de programação do dono. Por isso ela não alcança contato, aluno nem card sem marca.
-- **Dado exposto:** o texto do card. Não escrever nome de aluno nem telefone em card marcado; o quadro avisa ao marcar.
+- **Dado exposto:** o texto do card. Não escrever nome de aluno nem telefone em card marcado; o quadro avisa ao lado da marca.
 - **Limite:** um card por vez; merge e SQL continuam pedindo o ok.
 - **Se falhar no meio:** o card fica "com dúvida", com o motivo, e nada vai para a `main`.
 
 ## Limites
 
-O computador precisa estar ligado, com o Claude Code aberto. O começo não é na hora: depende do intervalo da conferência.
+O computador precisa estar ligado, com o Claude Code aberto. Um card por vez: se houver outro em andamento, o novo espera.
 
 ## Partes
 

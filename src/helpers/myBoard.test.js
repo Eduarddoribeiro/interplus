@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boardSummary, columnCards, copyText, doneByWeek, dropPosition, weekStart } from "./myBoard";
+import { boardSummary, columnCards, copyText, devStage, doneByWeek, dropPosition, nextDevStatus, weekStart } from "./myBoard";
 
 const card = (id, fields) => ({ id, number: Number(id), title: `Card ${id}`, board_column: "todo", position: Number(id), due_date: null, done_on: null, ...fields });
 const TODAY = "2026-12-31"; // quinta
@@ -45,6 +45,22 @@ describe("Meu quadro", () => {
       card("4", { board_column: "done", due_date: "2026-12-01", done_on: "2026-12-29" }),
     ];
     expect(boardSummary(cards, TODAY)).toEqual({ open: 2, overdue: 1, doneThisWeek: 1 });
+  });
+
+  it("esteira: voltar para A fazer recomeça e responder a dúvida volta para a fila", () => {
+    const doing = card("1", { is_dev: true, board_column: "doing", dev_status: "question", notes: "a", checklist: [] });
+    expect(nextDevStatus(doing, { ...doing, board_column: "todo" })).toEqual({ dev_status: null, dev_note: null, dev_link: null });
+    expect(nextDevStatus(doing, { ...doing, notes: "resposta" })).toEqual({ dev_status: null, dev_note: null });
+    expect(nextDevStatus(doing, { ...doing, position: 9 })).toEqual({});
+    // O próprio script muda a situação sem mexer no texto
+    expect(nextDevStatus(doing, { ...doing, dev_status: "ready" })).toEqual({});
+  });
+
+  it("esteira: só entra na fila marcada e em andamento", () => {
+    expect(devStage(card("1", { is_dev: true, board_column: "doing" }))).toBe("queued");
+    expect(devStage(card("1", { is_dev: true }))).toBeNull();
+    expect(devStage(card("1", { board_column: "doing" }))).toBeNull();
+    expect(devStage(card("1", { is_dev: true, board_column: "done", dev_status: "ready" }))).toBe("ready");
   });
 
   it("texto para copiar", () => {
