@@ -89,6 +89,9 @@ export default function App() {
           {/* Portal da Família: carteirinha e parceiros (login pelo celular) */}
           <Route path="/familia" element={<FamilyPortal />} />
 
+          {/* Endereço que a equipe digita de cabeça */}
+          <Route path="/login" element={<Navigate to="/admin/login" replace />} />
+
           {/* LOGIN */}
 
           <Route
