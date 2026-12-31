@@ -953,6 +953,15 @@ function familyHome() {
         .filter((row) => sameValue(row.student_id, student.id))
         .sort((a, b) => b.season - a.season)[0];
       const category = enrollment ? byId("categories", enrollment.category_id) : null;
+      const group = enrollment?.training_group_id ? byId("training_groups", enrollment.training_group_id) : null;
+      const schedules = group
+        ? table("training_group_schedules")
+            .filter((row) => sameValue(row.training_group_id, group.id) && row.active)
+            .map((row) => ({ weekday: row.weekday, start_time: row.start_time }))
+        : [];
+      const principal = table("student_guardians")
+        .filter((link) => sameValue(link.student_id, student.id))
+        .sort((a, b) => (a.position ?? 1) - (b.position ?? 1))[0];
 
       return {
         id: student.id,
@@ -964,6 +973,14 @@ function familyHome() {
         card_photo_path: student.card_photo_path ?? null,
         category: category?.name ?? null,
         season: enrollment?.season ?? null,
+        entry_year: table("enrollments")
+          .filter((row) => sameValue(row.student_id, student.id) && row.start_date)
+          .map((row) => Number(String(row.start_date).slice(0, 4)))
+          .sort((a, b) => a - b)[0] ?? null,
+        modality: group ? byId("modalities", group.modality_id)?.name ?? null : null,
+        location: group ? byId("locations", group.location_id)?.name ?? null : null,
+        schedules,
+        guardian: principal ? byId("guardians", principal.guardian_id)?.name ?? null : null,
       };
     })
     .sort((a, b) => a.status.localeCompare(b.status) || String(a.birth_date).localeCompare(String(b.birth_date)));
