@@ -7,16 +7,20 @@ import {
   Home,
   LayoutGrid,
   PawPrint,
+  Smartphone,
   Store,
   Utensils,
 } from "lucide-react";
 
 import { PartnerLogo } from "./PartnerSheet";
+import StudentCard from "./StudentCard";
+import TrainingWeek from "./TrainingWeek";
 import { discountLabel, featuredPartners, initials, partnerCategories, partnerColors, splitName } from "../../helpers/familyPortal";
 
 /*
- * Início do Portal da Família no jeito dos apps de entrega: primeiro
- * "onde usar", com cor e desconto grande; a carteirinha fica a um toque.
+ * Início do Portal da Família no jeito dos apps que as famílias já usam:
+ * a carteirinha em cima, como o cartão no app do banco, e os descontos
+ * com ícone, cor e número grande, como nos apps de entrega.
  */
 
 const CATEGORY_ICONS = [
@@ -38,7 +42,7 @@ const CATEGORY_TONES = [
   { bg: "#F1EAFB", fg: "#6B4E9B" },
 ];
 
-function categoryIcon(category) {
+export function categoryIcon(category) {
   return CATEGORY_ICONS.find(([pattern]) => pattern.test(category))?.[1] ?? Store;
 }
 
@@ -72,6 +76,7 @@ function SectionTitle({ title, note, action }) {
 export default function FamilyHome({ guardianName, students, partners, onShowCard, onOpenPartner, onPickCategory }) {
   const firstName = splitName(guardianName).first;
   const anyActive = students.some((student) => student.status === "active");
+  const hasTraining = students.some((student) => student.status === "active" && student.schedules?.length);
   const categories = partnerCategories(partners).slice(0, 4);
   const featured = featuredPartners(partners);
   const featuredIds = new Set(featured.map((item) => item.id));
@@ -80,57 +85,45 @@ export default function FamilyHome({ guardianName, students, partners, onShowCar
 
   return (
     <div className="pb-8">
-      <section className="px-5 pt-6">
+      <section className="px-5 pt-5">
         <h1 className="font-display text-[2.6rem] font-medium leading-none text-ink">
           {firstName ? `Oi, ${firstName}` : "Oi"}
         </h1>
-        <p className="mt-1 text-muted">
-          {anyActive ? "Onde vamos usar o desconto hoje?" : "A matrícula está inativa. Fale com a secretaria."}
-        </p>
+        {anyActive ? null : <p className="mt-1 text-muted">A matrícula está inativa. Fale com a secretaria.</p>}
       </section>
 
       {/* Carteirinhas: um toque abre em tela cheia para mostrar no balcão */}
       <section
         aria-label="Carteirinhas"
-        className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
+        className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
         style={{ scrollPaddingInline: 20 }}
       >
-        {students.map((student) => {
-          const active = student.status === "active";
-          return (
+        {students.map((student) => (
+          <div key={student.id} className={`flex shrink-0 snap-start flex-col ${students.length === 1 ? "basis-full" : "basis-[92%]"}`}>
+            <div className="relative flex-1">
+              <StudentCard student={student} />
+              <button
+                type="button"
+                onClick={() => onShowCard(student.id)}
+                aria-label={`Abrir a carteirinha de ${student.name}`}
+                className="absolute inset-0 rounded-2xl"
+              />
+            </div>
             <button
-              key={student.id}
               type="button"
               onClick={() => onShowCard(student.id)}
-              aria-label={`Abrir a carteirinha de ${student.name}`}
-              className={`grid shrink-0 snap-start grid-cols-[44px_1fr_auto] items-center gap-3 rounded-2xl py-2.5 pl-2.5 pr-4 text-left text-white ${students.length === 1 ? "basis-full" : "basis-[86%]"} ${active ? "" : "grayscale"}`}
-              style={{
-                background:
-                  "repeating-linear-gradient(115deg, transparent 0 18px, rgb(255 255 255 / 0.05) 18px 36px), linear-gradient(160deg, #C8102E, #9E0D23)",
-              }}
+              className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-ink font-semibold text-white"
             >
-              <span className="flex h-[54px] w-11 items-center justify-center overflow-hidden rounded-lg border-2 border-white bg-white/15 font-display text-lg">
-                {student.photo ? <img src={student.photo} alt="" className="h-full w-full object-cover" /> : initials(student.name)}
-              </span>
-              <span className="min-w-0">
-                <span className="block break-words font-display text-2xl font-medium leading-[0.9]">{splitName(student.name).first}</span>
-                <span className="mt-1 flex items-center gap-1.5 text-xs text-white/90">
-                  <i className={`h-[7px] w-[7px] shrink-0 rounded-full ${active ? "animate-pulse bg-[#7CF0A4]" : "bg-[#bbb]"}`} />
-                  {active ? `${student.category ?? "Aluno"} ativo` : "Inativo"}
-                </span>
-              </span>
-              <span className="text-right font-display text-[2.5rem] font-semibold leading-[0.8] tabular-nums">
-                {student.shirt_number ?? ""}
-                <span className="mt-0.5 block font-sans text-[11px] font-semibold text-white/90">Abrir</span>
-              </span>
+              <Smartphone size={20} aria-hidden="true" />
+              Mostrar carteirinha
             </button>
-          );
-        })}
+          </div>
+        ))}
       </section>
 
       {categories.length ? (
         <>
-          <SectionTitle title="Onde usar" />
+          <SectionTitle title="Descontos para a família" />
           <div className="grid grid-cols-5 gap-1.5 px-5">
             {categories.map((category, index) => {
               const Icon = categoryIcon(category);
@@ -166,7 +159,7 @@ export default function FamilyHome({ guardianName, students, partners, onShowCar
       {featured.length ? (
         <>
           <SectionTitle
-            title="Destaques"
+            title="Maiores descontos"
             action={
               <button type="button" onClick={() => onPickCategory(null)} className="text-sm font-semibold text-inter-red">
                 Ver todos
@@ -197,6 +190,13 @@ export default function FamilyHome({ guardianName, students, partners, onShowCar
               );
             })}
           </div>
+        </>
+      ) : null}
+
+      {hasTraining ? (
+        <>
+          <SectionTitle title="Treinos da semana" />
+          <TrainingWeek students={students} />
         </>
       ) : null}
 

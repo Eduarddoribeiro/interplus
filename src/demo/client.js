@@ -14,7 +14,7 @@ import { nextDueDate } from "../helpers/taskBoard";
 import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v8";
+const STORAGE_KEY = "demo-db-v9";
 const AUTH_KEY = "demo-signed-out";
 const FAMILY_KEY = "demo-family-phone";
 const OTP_KEY = "demo-family-otp";

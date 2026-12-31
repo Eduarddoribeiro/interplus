@@ -5,6 +5,10 @@ import { formatPhoneInput, isBrMobile, normalizeBrPhone } from "../../helpers/fa
 import { isDemo, supabase } from "../../lib/supabase";
 import { requestFamilyCode, verifyFamilyCode } from "../../services/family";
 import { inputClass } from "../../admin/ui";
+import StudentCard from "./StudentCard";
+
+// Cartão de exemplo na entrada: mostra o que a família vai encontrar
+const SAMPLE = { name: "Nome do aluno", status: "active", shirt_number: 10, category: "Categoria", season: new Date().getFullYear() };
 
 const RESEND_SECONDS = 60;
 
@@ -88,15 +92,20 @@ export default function FamilyLogin() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="bg-inter-red px-6 pb-10 pt-12 text-white">
-        <img src={BRAND.logoWhite} alt={BRAND.logoAlt} className="h-auto w-40" />
-        <h1 className="mt-8 font-display text-5xl leading-none">Portal da Família</h1>
-        <p className="mt-2 max-w-sm text-white/90">
-          A carteirinha do seu filho e os descontos dos parceiros da escola. Grátis, sem senha.
-        </p>
+      <header className="mx-auto w-full max-w-md px-6 pt-8">
+        <img src={BRAND.logo} alt={BRAND.logoAlt} className="h-auto w-32" />
+        {step === "phone" ? (
+          <div aria-hidden="true" className="pointer-events-none mx-auto mt-6 w-[300px] max-w-full -rotate-3">
+            <StudentCard student={SAMPLE} />
+          </div>
+        ) : null}
+        <h1 className="mt-7 font-display text-[2.6rem] leading-[0.95] text-ink">
+          {step === "phone" ? "A carteirinha do seu filho, no seu celular" : "Digite o código do WhatsApp"}
+        </h1>
+        {step === "phone" ? <p className="mt-2 text-muted">E descontos nos parceiros da escola. Grátis e sem senha.</p> : null}
       </header>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-8">
+      <main className="mx-auto w-full max-w-md flex-1 px-6 pb-8 pt-6">
         {step === "phone" ? (
           <form onSubmit={sendCode} noValidate>
             <label htmlFor="family-phone" className="block font-medium text-ink">
@@ -165,7 +174,7 @@ export default function FamilyLogin() {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               aria-describedby={error ? "family-error" : undefined}
               aria-invalid={Boolean(error)}
-              className={`${inputClass} mt-2 h-14 text-center font-display text-4xl tracking-[0.4em] tabular-nums`}
+              className={`${inputClass} mt-2 h-14 text-center font-display !text-4xl tracking-[0.4em] tabular-nums`}
             />
 
             {error ? (

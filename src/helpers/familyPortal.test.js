@@ -17,8 +17,10 @@ import {
   partnerColors,
   PARTNER_PALETTE,
   scheduleLabel,
+  searchPartners,
   shortTime,
   splitName,
+  trainingWeek,
   whatsappLink,
 } from "./familyPortal";
 
@@ -168,5 +170,20 @@ describe("número de matrícula", () => {
   it("sem ano ou sem camisa, sem número", () => {
     expect(enrollmentNumber(null, 10)).toBe("");
     expect(enrollmentNumber(2026, null)).toBe("");
+  });
+});
+
+describe("semana de treinos e busca de parceiros", () => {
+  it("marca só os dias de treino, de segunda a domingo", () => {
+    const week = trainingWeek([{ weekday: 3 }, { weekday: 5 }]);
+    expect(week).toHaveLength(7);
+    expect(week.filter((day) => day.on).map((day) => day.label)).toEqual(["qua", "sex"]);
+  });
+
+  it("acha por nome ou tipo, sem acento; vazio devolve todos", () => {
+    const list = [{ name: "Ótica Visão", category: "Ótica" }, { name: "Bella Pizza", category: "Comer" }];
+    expect(searchPartners(list, "otica")).toEqual([list[0]]);
+    expect(searchPartners(list, "COMER")).toEqual([list[1]]);
+    expect(searchPartners(list, " ")).toEqual(list);
   });
 });
