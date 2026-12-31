@@ -12,7 +12,8 @@ import { birthLabel, enrollmentNumber, initials, scheduleLabel } from "../../hel
  */
 // live: data e hora andando no rodapé (tela de mostrar no balcão),
 // no lugar da validade. Um print fica com a hora parada.
-export default function StudentCard({ student, size = "md", onAddPhoto, live = null }) {
+// fill: ocupa todo o espaço do pai, sem cantos arredondados (tela de mostrar)
+export default function StudentCard({ student, size = "md", onAddPhoto, live = null, fill = false }) {
   const active = student.status === "active";
   const big = size === "lg";
   const number = enrollmentNumber(student.entry_year, student.shirt_number);
@@ -20,7 +21,7 @@ export default function StudentCard({ student, size = "md", onAddPhoto, live = n
   return (
     <article
       aria-label={`Carteirinha de ${student.name}, ${active ? "aluno ativo" : "matrícula inativa"}`}
-      className={`relative isolate flex aspect-[1.586/1] w-full select-none flex-col overflow-hidden rounded-2xl text-white ${active ? "" : "grayscale"}`}
+      className={`relative isolate flex w-full select-none flex-col overflow-hidden text-white ${fill ? "h-full" : "aspect-[1.586/1] rounded-2xl"} ${active ? "" : "grayscale"}`}
       style={{
         WebkitTouchCallout: "none",
         background: active
