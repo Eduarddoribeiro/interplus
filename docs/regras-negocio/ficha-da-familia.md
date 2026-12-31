@@ -1,0 +1,10 @@
+# Ficha de matrícula pela família
+
+Link individual que a família preenche, autorização e conferência.
+
+**Código:** `src/services/enrollmentForms.js`, `src/helpers/{enrollmentForm,familyForms}.js`, `src/constants/enrollmentForm.js`, `src/pages/EnrollmentForm.jsx`, `src/admin/pages/FamilyForms.jsx`
+
+## Regras
+
+- Ficha pela família (no lugar do Google Forms, mesmas perguntas): na ficha do aluno, "Enviar formulário" cria um link individual (`enrollment_invites`, 7 dias, uso único; o banco guarda só o hash) e mostra a mensagem pronta para o WhatsApp do responsável. Enviar de novo invalida o link anterior. A família preenche em 4 etapas (aluno, responsáveis, saúde, autorização) e `public_enrollment_submit` grava na ficha que já existe: campo vazio não apaga o que a escola tinha, as perguntas de saúde são obrigatórias ("Não" se não houver) e a autorização cobre também a saúde, e o aceite fica em `enrollment_consents` (texto, versão e data, não se edita). A "Próxima ação" da matrícula vira "Conferir o formulário preenchido pela família" se estiver vazia. Textos da autorização e opções em `constants/enrollmentForm.js` (mudou o texto, troque `CONSENT_VERSION`); regras em `helpers/enrollmentForm.js` (com testes). Depois que a família envia, a coordenação confere na ficha e clica em "Marcar como conferida" (`enrollment_invites.reviewed_at` e `reviewed_by`). A tela Fichas da família e a Visão geral contam pelo link mais recente de cada aluno ativo (`helpers/familyForms.js`, com testes): "Fichas para conferir" e "Fichas com link vencido" são pendências (amarelo); "aguardando a família" fica na linha discreta.
+- Tamanho do uniforme: tabela de medidas em `UNIFORM_SIZES` (`constants/enrollmentForm.js`), de 4 a 12 e de P a GG, com largura e altura da camiseta. A família escolhe numa lista com as medidas e pode abrir a tabela; na edição da matrícula também é lista, e um tamanho antigo fora da tabela (ex.: "Tamanho 14") continua aparecendo. A edição da matrícula não tem mais "Forma de pagamento" nem "Próxima ação" (as colunas continuam no banco).

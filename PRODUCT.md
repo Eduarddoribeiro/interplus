@@ -31,7 +31,7 @@ Sucesso é nenhuma experimental ficar sem baixa de presença, nenhum retorno atr
 
 ## Capabilities and Constraints
 
-- Funil, status e regras: ver `CLAUDE.md` (seções "Funil atual" e "Migração planejada do funil"). Nomes de status e motivos sempre das constantes do projeto.
+- Funil, status e regras: ver `docs/regras-negocio/captacao.md`. Nomes de status e motivos sempre das constantes do projeto.
 - Os dados são de menores de idade e ficam no Supabase de produção. Nada de dado pessoal em URL, em log ou em material de divulgação.
 - O cadastro público e a lista do professor funcionam sem login, só pelas RPCs públicas.
 - Interface sempre em português do Brasil.

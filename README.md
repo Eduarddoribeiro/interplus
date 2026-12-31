@@ -79,7 +79,7 @@ supabase/           migrations
 
 ## Documentação
 
-- [CLAUDE.md](CLAUDE.md): regras do projeto, padrão visual e histórico de mudanças.
+- [CLAUDE.md](CLAUDE.md): guia do projeto, com o índice das regras por módulo, da arquitetura e da operação em `docs/`.
 - [PRODUCT.md](PRODUCT.md): usuários, propósito e contexto do produto.
 
 ---

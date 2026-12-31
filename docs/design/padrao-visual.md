@@ -1,0 +1,31 @@
+# Padrão visual do painel
+
+- Tokens no `tailwind.config.js`:
+  - `ink #1C1F24`, `muted #5B616B`, `line #E3E6EA`, `canvas #F6F7F8`;
+  - `alert` (vermelho), `attention` (amarelo), `ok` (verde `#17713E`, AA também sobre `ok-soft`), `whatsapp #1F9D55`.
+- Vermelho Inter só na ação principal da tela. Seleção usa `ink`.
+- Exceção: no computador, o login tem o painel da marca em vermelho, com o logo branco, e ali o botão Entrar fica em tinta (`lg:bg-ink`) para não competir com o painel. No celular não há painel, e o botão volta ao vermelho. Para pôr uma foto no painel da marca, preencher `BRAND_PHOTO` em `Login.jsx` (de treino visto de longe ou de costas, sem rosto de criança reconhecível sem autorização).
+- Logos no painel: `logo-recorte-vermelho.svg` e `logo-recorte-branco.svg`, já recortados (sem margem) e com o texto em contorno. Usar com `w-*` + `h-auto`, sem `object-cover`. Os arquivos quadrados antigos (`logo-vermelho.png`, `logo.svg`) ficam só nas telas públicas.
+- Favicon: `public/favicon.svg` é só o escudo, recortado de `logo-recorte-vermelho.svg` pelo `viewBox` (sem o texto, que some em 16–32px). Há também `favicon-32.png` e `apple-touch-icon.png` (180px, fundo branco), ligados no `index.html`.
+- Em telas de toque, todo campo (`input`, `select`, `textarea`) com `text-sm` ou `text-xs` sobe para 16px por uma regra em `src/index.css`; abaixo disso o iPhone dá zoom ao tocar. Não é preciso tratar campo por campo; no computador continua 14px.
+- Urgência é indicada por uma faixa lateral de 3px (`urgencyRail`), em vermelho ou amarelo, **só onde há algo a fazer hoje** (atrasado, a confirmar, possível duplicado). Estado que não pede ação ("parado", tempo na lista de interesse) vai em texto cinza, sem faixa.
+- Menu lateral recolhível no computador (botão ao lado do logo): fica só com os ícones (64px), o contador vira um ponto colorido no ícone e o nome aparece ao passar o mouse. A escolha fica no `localStorage` (`admin-sidebar-collapsed`). No celular a gaveta abre sempre inteira.
+- O menu só mostra contadores vermelhos ou amarelos. Na Visão geral, o número grande é só para o que a captação faz hoje (presenças sem baixa, retornos, aulas para confirmar, resultado da aula). Matrícula, fichas e tarefas ficam na seção "Escola", abaixo da agenda, em lista compacta. Os números informativos (lista de interesse com vaga, triagem) ficam numa linha discreta.
+- Em Alunos, faixa e texto vermelhos só na aba Atrasadas; em Ativos o atraso aparece em texto, sem faixa. A pendência diz o que falta ("Atrasado: falta contrato e uniforme", de `missingTasksText`), não o nome do passo. Alunos tem páginas de 20, como Contatos.
+- No celular, nome de criança nunca é cortado (`break-words`, `sm:truncate`): duas crianças com o mesmo primeiro nome na mesma aula são comuns.
+- Teko só no título da página (`h1`); títulos de painel e de seção em Inter `text-lg font-semibold`.
+- Alunos no menu pode ter dois contadores: vermelho (matrículas atrasadas) e amarelo (fichas da família para conferir). O botão "Fichas da família" em Alunos repete o número. No celular, o botão do menu ganha um ponto (vermelho ou amarelo) quando algum item tem contador.
+- Queda em relação ao mês anterior aparece em cinza, não em vermelho.
+- Títulos em Teko, em formato de frase. Números com `tabular-nums`.
+- Sem rótulos em CAIXA ALTA e sem separadores "·".
+- Bordas arredondadas de 8px nos controles e 12px nos painéis. Sem sombra nos cards.
+- Sem botão "Atualizar": as telas recarregam ao voltar para a aba (`visibilitychange`).
+- `SectionTitle` recebe `title`, `summary` e `actions`.
+- Janelas: sempre `Dialog` de `src/admin/ui`. O título diz a ação ("Agendar experimental") e a descrição diz de quem. A janela fecha com Esc, prende o foco, devolve o foco ao fechar e não fecha enquanto salva (`busy`). No celular abre de baixo, como uma folha. Botões com `DialogActions` + `Button`, nunca botões feitos à mão.
+- Telas de toque: a variante `touch:` do Tailwind (`(hover: none) and (pointer: coarse)`) deixa botões, abas e ícones de WhatsApp com 44px no celular e no tablet, sem mudar o computador. Use `touch:h-11` em alvos pequenos novos.
+- Campos de formulário: `inputClass`. Seleção (chips, cartões de opção) em tinta, nunca em vermelho, com `aria-pressed`.
+- Avisos: `toast(mensagem, { type, action })` de `common/Toaster`. Sucesso usa `role="status"`; com `action` (ex.: "Desfazer") o aviso fica 10 s e para enquanto o mouse está em cima.
+- Desfazer: depois de Confirmar/Veio/Faltou (também no "Confirmar as N" do dia em Experimentais, que aparece com 2 ou mais aulas a confirmar), depois de arquivar (um ou em lote), dos atalhos de retorno e da baixa de pendência em Alunos. Encerrar e Mover para lista em lote não têm desfazer exato, então pedem confirmação com a quantidade ("Encerrar 23 contatos?").
+- Erros na tela: `errorMessage(err, "texto de reserva")` de `helpers/errorMessage.js`. Mensagens nossas (em português) aparecem; erros técnicos do Supabase viram o texto de reserva.
+- Estado das listas na URL: Contatos guarda `aba`, `busca`, `categoria`, `origem`, `parados` e `pagina`; Experimentais e Retornos guardam `filtro`; Alunos guarda `aba`, `busca` e `categoria`; o evento guarda `rodada`, `busca`, `categoria`, `situacao`, `ordem` e `saiu`. A busca de Alunos, de Números de camisa e do evento também acha pelo número da camisa. Cada card da Visão geral abre uma aba com exatamente o número que mostra (ex.: "Retornos atrasados" → `?filtro=overdue`, "Aulas para confirmar" → aba "A confirmar", mesma regra de 48h via `CONFIRM_DAYS`). Ao voltar de um contato, a lista reabre no mesmo lugar.
+- Cadastros (Administração): `CrudPage`, `CrudTable` (rola para o lado no celular), `CrudModal`, `ConfirmDialog` (o botão repete o verbo do título). Situação é texto colorido, sem pílula. As ações de cada linha são `Button` `quiet` `sm`.

@@ -11,7 +11,8 @@
     "build": "node ./node_modules/vite/bin/vite.js build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "prepare": "node scripts/projeto/ligar-ganchos.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
