@@ -38,7 +38,7 @@ Mudanças no `tailwind.config.js` exigem reiniciar o servidor de desenvolvimento
 | `/pesquisa` | Pesquisa anônima dos pais sobre o ano (`ParentSurvey.jsx`, via RPC `public_survey_submit`); fecha sozinha em `SURVEY_CLOSES_AT` |
 | `/beneficios` | Clube de benefícios (projeto original do repositório) |
 | `/familia` | Portal da Família: login do responsável pelo celular, carteirinha de cada filho e parceiros (`FamilyPortal.jsx`, via RPCs `family_*`) |
-| `/admin/login` | Login do painel |
+| `/admin/login` | Login do painel (`/login` leva para cá) |
 | `/admin` | Visão geral (pendências, agenda, retornos, resultado do mês) |
 | `/admin/contacts`, `/admin/contacts/:id` | Contatos e detalhes do contato |
 | `/admin/jornada` | Jornada das famílias: quadro com uma coluna por etapa (`helpers/journey.js`), só leitura |
@@ -281,6 +281,7 @@ RLS: a equipe acessa tudo via `is_staff()`; o público (anon) só lê o catálog
 - 2026-12-18: tela "Pesquisa dos pais" no painel (`/admin/pesquisa`, item no menu): nota média e por nota, cada parte da escola (a com mais "melhorar" primeiro), quem continua no ano seguinte, comentários com filtro por pergunta, categoria e busca sem acento, aba "Pediram contato" com WhatsApp, e apagar resposta (teste ou repetida) com confirmação. A pesquisa pública mostra "encerrada" depois de `SURVEY_CLOSES_AT`. A demo tem 18 respostas fictícias. Sem SQL.
 - 2026-12-30: Portal da Família, fase 1 (`/familia`): login do responsável pelo celular com código no WhatsApp, carteirinha de cada filho (vermelha ativa, preto e branco inativa, foto enviada pela família, tela cheia com data e relógio ao vivo) e parceiros com desconto (início no estilo "onde gastar", tipos, maiores descontos, folha com mapa, WhatsApp e Instagram). Parceiros cadastrados em Administração. Responsável logado não entra no painel (o login do painel entrava em loop). SQL `20261230120000_portal_familia.sql` e Edge Function `family-otp-whatsapp`, não aplicados.
 - 2026-12-30: Portal da Família em produção para teste: SQL aplicado e conferido, login por celular ligado com hook de teste (só números de teste entram). Quem entra com um número fora das fichas vê como pedir à secretaria para pôr o número na ficha.
+- 2026-12-31: `/login` leva ao login do painel (antes abria uma página em branco). Sem SQL.
 - 2026-12-31: carteirinha completa (turma, local, nascimento, matrícula = ano de entrada + camisa, responsável, validade), no visual de documento; some quando o app sai da frente e não deixa salvar a imagem. SQL `20261231120000_portal_familia_carteirinha.sql`.
 - 2026-12-30: Portal da Família mais visual: treinos, local, nascimento e responsável dentro da carteirinha, entrada com cartão de exemplo, Início com a carteirinha em cima e a semana de treinos, busca em Parceiros e aba Perfil (alunos, como usar, secretaria e sair). Sem SQL novo.
 - 2026-12-31: Meu quadro (`/admin/tarefas/meu-quadro`): quadro pessoal com Backlog, A fazer, Em andamento e Concluído, checklist, prioridade e registro de tarefas já feitas com a data. SQL `20261231130000_meu_quadro.sql`.
