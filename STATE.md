@@ -2,11 +2,12 @@
 
 Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o que terminou vai para `docs/historico.md`. A situação de cada SQL fica em `docs/operacao/banco.md`.
 
-## Agora (2026-12-31)
+## Agora (2027-01-01)
 
 - **Guia do projeto** neste formato: próxima etapa em `docs/planejamento/estrutura-por-modulo.md`.
-- **Esteira** (card do Meu quadro vira PR): falta ligar a chave no Meu quadro, salvar em `.env.esteira` e testar com um card pequeno.
-- **MCP do Meu quadro:** falta aplicar `20261231150000_mcp_meu_quadro.sql`, mesclar e ligar a permissão. Depois: rotinas de conteúdo (`docs/planejamento/rotinas-de-conteudo.md`).
+- **Esteira** (card do Meu quadro vira PR): chave ligada e salva em `.env.esteira`. Falta testar com um card pequeno de programação.
+- **MCP do Meu quadro:** em uso, com cards criados e movidos no banco real.
+- **Conteúdo do Instagram** (`/conteudo`): a pasta `conteudo/` existe só no computador do responsável, fora do git, e não tem cópia no GitHub. Falta fazer o primeiro card de arte. O card que nasce sozinho toda semana não foi feito (`docs/planejamento/rotinas-de-conteudo.md`).
 
 ## Pendências
 

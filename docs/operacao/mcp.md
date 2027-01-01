@@ -20,6 +20,12 @@ Trocar a chave ou clicar em Desligar corta o acesso na hora.
 
 Não apaga card: isso é feito na tela.
 
+## Se não conectar
+
+- **`fetch failed`:** antivírus que inspeciona conexões (Avast) troca o certificado. O `.mcp.json` já usa `--use-system-ca` (Node 22.15 ou mais novo), que aceita os certificados do Windows. Nunca desligar a verificação de certificado.
+- **"Falta a chave":** o `.env.esteira` está vazio ou fora da pasta do projeto. A linha começa com `ESTEIRA_CHAVE=`.
+- **"não tem permissão para o quadro inteiro":** marcar a opção no botão Esteira.
+
 ## Regras para mudar
 
 - Só funções prontas no banco (`quadro_*`, `esteira_*`), que conferem a chave. Nunca consulta livre nem tabela direta.

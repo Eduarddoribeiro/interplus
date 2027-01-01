@@ -35,4 +35,4 @@ O histórico de migrations do Supabase **não** está alinhado com esta pasta; a
 | `20261231120000_portal_familia_carteirinha.sql` | mais dados na carteirinha | falta aplicar |
 | `20261231130000_meu_quadro.sql` | quadro pessoal | aplicado e conferido (2026-12-31) |
 | `20261231140000_esteira.sql` | marca de programação, situação e chave da esteira | aplicado e conferido (2026-12-31) |
-| `20261231150000_mcp_meu_quadro.sql` | quadro inteiro para o Claude, com permissão separada | falta aplicar |
+| `20261231150000_mcp_meu_quadro.sql` | quadro inteiro para o Claude, com permissão separada | aplicado e conferido (2026-12-31) |
