@@ -1,0 +1,7 @@
+#!/bin/sh
+# conteudo/ tem fotos de alunos e o repositório é público: nunca entra em commit
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE '^"?conteudo(/|"?$)'; then
+  echo "Bloqueado: a pasta conteudo/ tem fotos de alunos e não pode ir para o GitHub."
+  echo "Tire do commit com: git restore --staged conteudo"
+  exit 1
+fi

@@ -7,7 +7,7 @@ Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o qu
 - **Guia do projeto** neste formato: próxima etapa em `docs/planejamento/estrutura-por-modulo.md`.
 - **Esteira** (card do Meu quadro vira PR): chave ligada e salva em `.env.esteira`. Falta testar com um card pequeno de programação.
 - **MCP do Meu quadro:** em uso, com cards criados e movidos no banco real.
-- **Conteúdo do Instagram** (`/conteudo`): a pasta `conteudo/` existe só no computador do responsável, fora do git, e não tem cópia no GitHub. Falta fazer o primeiro card de arte. O card que nasce sozinho toda semana não foi feito (`docs/planejamento/rotinas-de-conteudo.md`).
+- **Conteúdo do Instagram** (`/conteudo`): a pasta `conteudo/` existe só no computador do responsável, fora do git. Falta passá-la para o Drive da escola e preparar o notebook (`docs/operacao/conteudo.md`). Falta fazer o primeiro card de arte. O card que nasce sozinho toda semana não foi feito (`docs/planejamento/rotinas-de-conteudo.md`).
 
 ## Pendências
 

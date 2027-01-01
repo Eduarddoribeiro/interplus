@@ -3,7 +3,7 @@ description: Faz os cards de arte e marketing do Meu quadro. Usar com "/conteudo
 ---
 Pedido: $ARGUMENTS
 
-A base de arte fica em `conteudo/`, fora do git: modelos, fotos, meses e o que o usuário já aprovou ou reprovou. Se a pasta não existir, avisar e parar: sem ela a arte sai fora do padrão.
+A base de arte fica em `conteudo/`, fora do git: modelos, fotos, meses e o que o usuário já aprovou ou reprovou. Se a pasta não existir, avisar e parar: sem ela a arte sai fora do padrão. Como ligar a pasta: `docs/operacao/conteudo.md`. Python da arte: `.venv-conteudo`, na raiz do projeto.
 
 **De onde vêm os cards**
 - Vazio: `node scripts/conteudo/fila.mjs listar`.

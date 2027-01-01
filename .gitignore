@@ -24,4 +24,6 @@ Thumbs.db
 !.env.example
 
 # Instagram: fotos de alunos, artes e modelos. NUNCA vai para o GitHub (repositório público)
-/conteudo/
+# Sem barra no fim: vale também quando é uma ligação para a pasta do Drive
+/conteudo
+/.venv-conteudo/

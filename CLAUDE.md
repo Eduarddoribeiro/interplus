@@ -26,6 +26,7 @@ Site público e painel interno (CRM) da escola, usado pela equipe cadastrada em 
 | Rotas | `docs/rotas.md` |
 | SQL: como entra e o que já foi aplicado | `docs/operacao/banco.md` |
 | Demonstração | `docs/operacao/demo.md` |
+| Conteúdo do Instagram em mais de um computador | `docs/operacao/conteudo.md` |
 | Visual do painel | `docs/design/padrao-visual.md` |
 | Usuários e produto | `PRODUCT.md` |
 

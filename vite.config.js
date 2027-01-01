@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), demoMeta(isDemo, isNeutral)],
     // conteudo/ (Instagram, fora do git) não faz parte do site
-    server: { watch: { ignored: ['**/conteudo/**'] } },
-    test: { exclude: ['**/node_modules/**', '**/dist/**', 'conteudo/**'] },
+    server: { watch: { ignored: ['**/conteudo/**', '**/.venv-conteudo/**'] } },
+    test: { exclude: ['**/node_modules/**', '**/dist/**', 'conteudo/**', '.venv-conteudo/**'] },
   }
 })
