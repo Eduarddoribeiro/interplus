@@ -22,3 +22,8 @@ Thumbs.db
 # outros arquivos de ambiente (o .env.example pode ir para o git)
 .env.*
 !.env.example
+
+# Instagram: fotos de alunos, artes e modelos. NUNCA vai para o GitHub (repositório público)
+# Sem barra no fim: vale também quando é uma ligação para a pasta do Drive
+/conteudo
+/.venv-conteudo/

@@ -56,3 +56,5 @@ Uma linha por mudança, a mais nova no fim. Entra no mesmo PR da mudança.
 - 2026-12-31: esteira no Meu quadro: card marcado como "Programação do CRM" e em andamento entra na fila do Claude, que devolve dúvida ou link do PR no card. SQL `20261231140000_esteira.sql`.
 - 2026-12-31: MCP do Meu quadro (`scripts/mcp`): o Claude vê, cria, edita e move cards pela conversa, com permissão própria no botão Esteira. SQL `20261231150000_mcp_meu_quadro.sql`. Plano das rotinas de conteúdo do Instagram.
 - 2026-12-31: o MCP do Meu quadro passa a usar os certificados do Windows, para conectar em computador com antivírus que inspeciona conexões.
+- 2026-12-31: comando `/conteudo`: card de arte ou marketing em Em andamento no Meu quadro entra na fila do Claude, que responde no próprio card. A pasta `conteudo/` (fotos, artes e modelos) fica fora do git. Sem SQL.
+- 2027-01-01: `conteudo/` pode morar numa pasta particular do Drive da escola e ser usada em mais de um computador (`scripts/conteudo/preparar.mjs`, `docs/operacao/conteudo.md`). Commit com arquivo dessa pasta passa a ser bloqueado. Sem SQL.
