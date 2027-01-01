@@ -5,7 +5,7 @@ import { initials, instagramLink, mapsLink, partnerColors, whatsappLink } from "
 
 export function PartnerLogo({ partner, colors = partnerColors(partner.name), className = "h-14 w-14 text-lg" }) {
   if (partner.logo_url) {
-    return <img src={partner.logo_url} alt="" className={`${className} shrink-0 rounded-xl object-cover`} />;
+    return <img src={partner.logo_url} alt="" className={`${className} shrink-0 rounded-xl border border-line bg-white object-contain`} />;
   }
 
   return (
