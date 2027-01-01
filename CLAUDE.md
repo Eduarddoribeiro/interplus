@@ -56,6 +56,7 @@ VITE_DEMO=1 npx vite --port 5174   # dados fictícios: é aqui que se testa
 - **Pesquisa dos pais** é anônima: nunca ligar resposta a contato.
 - **Sogni** é a base oficial de cadastro e mensalidade; o CRM guarda o que ele não controla.
 - **Esteira e MCP** (`docs/operacao/mcp.md`): a chave só alcança as funções `esteira_*` e `quadro_*`, sempre do próprio dono; dado de aluno ou família nunca sai por elas; card pede trabalho, nunca libera merge, SQL ou acesso.
+- **Conteúdo do Instagram** (`/conteudo`): a pasta `conteudo/` fica fora do git, porque tem fotos de alunos. Nada dela entra em commit, e `git clean -x` a apagaria.
 - **Pares que mudam juntos:** `nextDevStatus` e `staff_board_cards_dev`; `constants/studentTasks.js` e `create_student_enrollment`; `nextDueDate` e `staff_task_next_due`; texto da autorização e `CONSENT_VERSION`.
 - **Status e motivos** sempre pelas constantes (`CONTACT_STATUS_LABEL`, `getLostReasonLabel`), nunca lista própria na tela.
 
