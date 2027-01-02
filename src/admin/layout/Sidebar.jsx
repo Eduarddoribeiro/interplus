@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  MessageCircle,
   Users,
   CalendarDays,
   PhoneCall,
@@ -48,6 +49,8 @@ export function menuCounts(key, pending) {
         count(pending.overdue, "alert", "experimentais sem baixa") ??
           count(pending.toConfirm, "attention", "experimentais para confirmar"),
       ].filter(Boolean);
+    case "conversations":
+      return [count(pending.unreadChats, "attention", "conversas não lidas")].filter(Boolean);
     case "followUps":
       return [count(pending.followUpsDue, "alert", "retornos vencidos")].filter(Boolean);
     case "students":
@@ -81,6 +84,7 @@ function readCollapsed() {
 
 const menu = [
   { key: "dashboard", label: "Visão geral", icon: LayoutDashboard, to: "/admin" },
+  { key: "conversations", label: "Conversas", icon: MessageCircle, to: "/admin/conversas" },
   { key: "contacts", label: "Contatos", icon: Users, to: "/admin/contacts" },
   { key: "journey", label: "Jornada", icon: RouteIcon, to: "/admin/jornada" },
   { key: "experimentals", label: "Experimentais", icon: CalendarDays, to: "/admin/experimentals" },

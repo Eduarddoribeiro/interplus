@@ -15,6 +15,7 @@ Site público e painel interno (CRM) da escola, usado pela equipe cadastrada em 
 | --- | --- |
 | Contatos, experimentais, retornos, lista de interesse, jornada | `docs/regras-negocio/captacao.md` |
 | Alunos, pendências, saúde, camisa | `docs/regras-negocio/alunos.md` |
+| Conversas (WhatsApp) | `docs/regras-negocio/conversas.md` |
 | Eventos e rodadas | `docs/regras-negocio/eventos.md` |
 | Ficha preenchida pela família | `docs/regras-negocio/ficha-da-familia.md` |
 | Portal da Família e carteirinha | `docs/regras-negocio/portal-da-familia.md` |
@@ -53,10 +54,11 @@ VITE_DEMO=1 npx vite --port 5174   # dados fictícios: é aqui que se testa
 - **Saúde do aluno** só para quem tem `can_view_health`. Não entra em lista, cópia de dados, portal nem relatório.
 - **Família** só lê pelas funções `family_*`: nada de saúde, documento ou financeiro. Sessão de celular nunca entra no painel.
 - **Meu quadro** é privado do dono; não entra em contagem, Visão geral nem relatório.
+- **Conversas** são privadas de quem conectou o número. Texto, nome e telefone nunca vão para log, terminal, relatório ou MCP. Nada é enviado sem uma pessoa mandar.
 - **Pesquisa dos pais** é anônima: nunca ligar resposta a contato.
 - **Sogni** é a base oficial de cadastro e mensalidade; o CRM guarda o que ele não controla.
 - **Esteira e MCP** (`docs/operacao/mcp.md`): a chave só alcança as funções `esteira_*` e `quadro_*`, sempre do próprio dono; dado de aluno ou família nunca sai por elas; card pede trabalho, nunca libera merge, SQL ou acesso.
-- **Pares que mudam juntos:** `nextDevStatus` e `staff_board_cards_dev`; `constants/studentTasks.js` e `create_student_enrollment`; `nextDueDate` e `staff_task_next_due`; texto da autorização e `CONSENT_VERSION`.
+- **Pares que mudam juntos:** `nextDevStatus` e `staff_board_cards_dev`; `constants/studentTasks.js` e `create_student_enrollment`; `nextDueDate` e `staff_task_next_due`; `phoneKey` e `whatsapp_chat_key`; texto da autorização e `CONSENT_VERSION`.
 - **Status e motivos** sempre pelas constantes (`CONTACT_STATUS_LABEL`, `getLostReasonLabel`), nunca lista própria na tela.
 
 ## Código

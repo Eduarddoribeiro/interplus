@@ -855,7 +855,45 @@ export function buildSeed() {
     updated_at: stamp(-30 + index),
   }));
 
+  /* -------------------- conversas -------------------- */
+
+  const whatsapp_chats = [];
+  const whatsapp_messages = [];
+  const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+  const openContacts = (status) => contacts.find((row) => row.status === status && row.phone && !whatsapp_chats.some((chat) => chat.address === digitsOf(row.phone)));
+  const digitsOf = (phone) => `55${phone.replace(/\D/g, "")}`;
+
+  // lines: [minutos atrás, minha?, texto, tipo, autor]
+  function conversation(address, name, lines, fields = {}) {
+    const id = crypto.randomUUID();
+    const rows = lines.map(([minutes, fromMe, body, kind = "text", author = null]) => {
+      const messageId = crypto.randomUUID();
+      return { id: messageId, wa_id: messageId, chat_id: id, from_me: fromMe, author, kind, body, reply_wa_id: null, status: fromMe ? "read" : "received", sent_at: minutesAgo(minutes) };
+    });
+    const last = rows.at(-1);
+    whatsapp_messages.push(...rows);
+    whatsapp_chats.push({
+      id, address, name, is_group: false, unread: 0, pinned: false, archived: false, note: null,
+      last_body: last.body, last_kind: last.kind, last_from_me: last.from_me, last_status: last.status, last_message_at: last.sent_at, created_at: rows[0].sent_at,
+      ...fields,
+    });
+  }
+
+  [
+    ["confirmed", [[1500, false, "Oi! Vi o Instagram da escola e queria saber como funciona"], [1495, true, "Boa tarde! A primeira aula é gratuita e acontece num treino normal da turma."], [1480, false, null, "audio"], [14, false, "Já agendei!"], [12, false, "Precisa levar alguma coisa?"]], { unread: 2, pinned: true, note: "Prefere conversar depois das 18h." }],
+    ["attended", [[1300, true, "Como foi a chegada em casa depois do treino? O que comentou da aula?"], [95, false, "Chegou falando sem parar, adorou"], [93, false, "Como faço a matrícula?"]], { unread: 2 }],
+    ["waiting_list", [[2900, true, "Essa turma está sem vagas no momento. Entramos em contato assim que surgir uma vaga."], [2880, false, "Combinado, fico no aguardo"]], {}],
+    ["follow_up", [[4500, false, "Vou conversar em casa e te aviso"], [4490, true, "Fica à vontade! Qualquer dúvida, é só chamar."]], {}],
+  ].forEach(([status, lines, fields]) => {
+    const row = openContacts(status);
+    if (row) conversation(digitsOf(row.phone), row.responsible_name, lines, fields);
+  });
+  conversation("5500900009876", "Priscila", [[40, false, "Boa tarde, vocês têm turma para menina de 6 anos?"]], { unread: 1 });
+  conversation("120363000000000000@g.us", "Grupo Oficial Sub-09", [[200, true, "Boa noite, famílias! Treino confirmado na quinta."], [190, false, "Confirmado por aqui 👍", "text", "Carla"], [180, false, "Obrigado pelo aviso!", "text", "Marcos"]], { is_group: true });
+
   return {
+    whatsapp_chats,
+    whatsapp_messages,
     partners,
     units,
     locations,

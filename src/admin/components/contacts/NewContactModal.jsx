@@ -60,7 +60,7 @@ const DESTINATIONS = [
   },
 ];
 
-export default function NewContactModal({ open, onClose, onCreated }) {
+export default function NewContactModal({ open, onClose, onCreated, initial }) {
   const [childName, setChildName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [responsibleName, setResponsibleName] = useState("");
@@ -115,6 +115,9 @@ export default function NewContactModal({ open, onClose, onCreated }) {
     if (!open) return;
 
     resetForm();
+    // Conversas já sabe o telefone e o nome
+    setPhone(initial?.phone ?? "");
+    setResponsibleName(initial?.responsibleName ?? "");
 
     getActiveLocations()
       .then(setLocations)

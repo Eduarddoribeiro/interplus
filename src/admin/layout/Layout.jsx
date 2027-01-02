@@ -1,5 +1,5 @@
 import { Suspense, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import Sidebar, { menuAlert } from "./Sidebar";
 import Topbar from "./Topbar";
@@ -13,6 +13,9 @@ import { isDemo } from "../../lib/supabase";
 export default function Layout() {
   const [newContactOpen, setNewContactOpen] =
     useState(false);
+
+  // Conversas ocupa a tela inteira e rola por dentro, como o WhatsApp
+  const fullScreen = useLocation().pathname === "/admin/conversas";
 
   // Gaveta do menu no celular
   const [menuOpen, setMenuOpen] =
@@ -33,12 +36,12 @@ export default function Layout() {
         pending={pending}
       />
 
-      <div className="min-w-0 flex-1 bg-canvas text-ink">
+      <div className={`min-w-0 flex-1 bg-canvas text-ink ${fullScreen ? "flex h-dvh flex-col" : ""}`}>
         {isDemo && <DemoBanner />}
 
         <Topbar onOpenMenu={() => setMenuOpen(true)} alert={menuAlert(pending)} />
 
-        <main className="mx-auto max-w-[1400px] p-4 sm:p-6 lg:px-10 lg:py-8">
+        <main className={fullScreen ? "min-h-0 flex-1" : "mx-auto max-w-[1400px] p-4 sm:p-6 lg:px-10 lg:py-8"}>
           {/* O menu continua na tela enquanto a página é baixada */}
           <Suspense fallback={null}>
             <Outlet

@@ -13,6 +13,7 @@ Tela nova entra aqui no mesmo PR (`scripts/projeto/docs.test.js` confere com o `
 | `/familia` | Portal da Família: login do responsável pelo celular, carteirinha de cada filho e parceiros (`FamilyPortal.jsx`, via RPCs `family_*`) |
 | `/admin/login` | Login do painel (`/login` leva para cá) |
 | `/admin` | Visão geral (pendências, agenda, retornos, resultado do mês) |
+| `/admin/conversas` | Conversas do WhatsApp da escola, só de quem conectou (`?conversa=`) |
 | `/admin/contacts`, `/admin/contacts/:id` | Contatos e detalhes do contato |
 | `/admin/jornada` | Jornada das famílias: quadro com uma coluna por etapa (`helpers/journey.js`), só leitura |
 | `/admin/experimentals` | Aulas experimentais (semana, confirmar, veio/faltou) |

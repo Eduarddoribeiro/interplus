@@ -11,11 +11,12 @@ import { buildSeed } from "./seed";
 import { STUDENT_TASKS } from "../constants/studentTasks";
 import { toLocalISO } from "../helpers/dashboardSummary";
 import { nextDevStatus } from "../helpers/myBoard";
+import { phoneKey } from "../helpers/conversations";
 import { nextDueDate } from "../helpers/taskBoard";
 import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v11";
+const STORAGE_KEY = "demo-db-v12";
 const AUTH_KEY = "demo-signed-out";
 const FAMILY_KEY = "demo-family-phone";
 const OTP_KEY = "demo-family-otp";
@@ -85,6 +86,8 @@ const UUID_TABLES = new Set([
   "enrollment_consents",
   "staff_tasks",
   "staff_board_cards",
+  "whatsapp_chats",
+  "whatsapp_messages",
   "parent_survey_responses",
 ]);
 
@@ -910,6 +913,59 @@ function stampBoardCard(row) {
   row.done_on = row.board_column === "done" ? row.done_on ?? toLocalISO() : null;
 }
 
+/* ---------- Conversas ---------- */
+
+// Na demonstração a ponte está sempre ligada, e a família responde uma vez
+let demoLink = { state: "open", qr: null, online: true, seen_at: now() };
+const answeredChats = new Set();
+
+function pushMessage(chat, values) {
+  const row = { id: crypto.randomUUID(), chat_id: chat.id, author: null, kind: "text", reply_wa_id: null, sent_at: now(), ...values };
+  row.wa_id = row.id;
+  table("whatsapp_messages").push(row);
+  Object.assign(chat, { last_body: row.body, last_kind: row.kind, last_from_me: row.from_me, last_status: row.status, last_message_at: row.sent_at });
+  return row;
+}
+
+function whatsappSend({ p_chat, p_body, p_reply_wa_id }) {
+  const chat = table("whatsapp_chats").find((row) => row.id === p_chat);
+  const message = pushMessage(chat, { from_me: true, body: p_body.trim(), reply_wa_id: p_reply_wa_id, status: "queued" });
+  chat.unread = 0;
+  const later = (ms, action) => setTimeout(() => { action(); persist(); }, ms);
+
+  ["sent", "delivered", "read"].forEach((status, step) =>
+    later(800 + step * 1500, () => {
+      message.status = status;
+      if (chat.last_message_at === message.sent_at) chat.last_status = status;
+    }),
+  );
+  if (!answeredChats.has(chat.id) && !chat.is_group) {
+    answeredChats.add(chat.id);
+    later(6000, () => {
+      pushMessage(chat, { from_me: false, body: "Que bom, obrigada pelo retorno! 😊", status: "received" });
+      chat.unread += 1;
+    });
+  }
+  return message.id;
+}
+
+function whatsappStart({ p_phone, p_name }) {
+  const key = phoneKey(p_phone);
+  if (!/^55\d{10}$/.test(key)) throw new Error("Informe o telefone com DDD.");
+
+  let chat = table("whatsapp_chats").find((row) => phoneKey(row.address) === key);
+  if (!chat) {
+    const digits = p_phone.replace(/\D/g, "");
+    chat = {
+      id: crypto.randomUUID(), address: digits.length > 11 ? digits : `55${digits}`, name: p_name?.trim() || null, is_group: false, unread: 0,
+      pinned: false, archived: false, note: null, last_body: null, last_kind: null, last_from_me: null, last_status: null, last_message_at: null, created_at: now(),
+    };
+    table("whatsapp_chats").push(chat);
+  }
+  chat.archived = false;
+  return chat.id;
+}
+
 const DEMO_STAFF = [
   { user_id: "demo-user", name: "Visitante" },
   { user_id: "demo-secretaria", name: "Camila" },
@@ -1057,6 +1113,17 @@ const RPC = {
     if (demoPipeline) demoPipeline.full_board = Boolean(p_full);
     return null;
   },
+  whatsapp_status: () => (demoLink ? [demoLink] : []),
+  whatsapp_key_create: () => {
+    demoLink = { state: "open", qr: null, online: true, seen_at: now() };
+    return "chave-de-demonstracao";
+  },
+  whatsapp_key_revoke: () => {
+    demoLink = null;
+    return null;
+  },
+  whatsapp_send: whatsappSend,
+  whatsapp_start: whatsappStart,
   my_staff_access: () => [{ can_view_health: true }],
   create_student_enrollment: createStudentEnrollment,
   public_enrollment_form: publicEnrollmentForm,

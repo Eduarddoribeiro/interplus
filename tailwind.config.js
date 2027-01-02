@@ -28,6 +28,8 @@ export default {
         // #17713E: contraste AA também sobre o fundo verde claro (soft)
         ok: { DEFAULT: '#17713E', soft: '#E7F6EC' },
         whatsapp: '#1F9D55',
+        // Conversas: fundo, balão enviado e tique de lida, como no WhatsApp
+        chat: { wall: '#EFEAE2', out: '#D9FDD3', read: '#0A78AD' },
       },
       borderRadius: {
         '2xl': '16px',
