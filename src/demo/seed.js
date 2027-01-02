@@ -864,12 +864,14 @@ export function buildSeed() {
   const openContacts = (status) => contacts.find((row) => row.status === status && row.phone && !whatsapp_chats.some((chat) => chat.address === digitsOf(row.phone)));
   const digitsOf = (phone) => `55${phone.replace(/\D/g, "")}`;
 
-  // lines: [minutos atrás, minha?, texto, tipo, autor]
+  const sample = (name, mime, size, seconds = null, fileName = null) => ({ mime, size, seconds, name: fileName, demo: `/exemplo/conversas/${name}` });
+
+  // lines: [minutos atrás, minha?, texto, tipo, autor, arquivo]
   function conversation(address, name, lines, fields = {}) {
     const id = crypto.randomUUID();
-    const rows = lines.map(([minutes, fromMe, body, kind = "text", author = null]) => {
+    const rows = lines.map(([minutes, fromMe, body, kind = "text", author = null, file = null]) => {
       const messageId = crypto.randomUUID();
-      return { id: messageId, wa_id: messageId, chat_id: id, from_me: fromMe, author, kind, body, reply_wa_id: null, status: fromMe ? "read" : "received", sent_at: minutesAgo(minutes) };
+      return { id: messageId, wa_id: messageId, chat_id: id, from_me: fromMe, author, kind, body, reply_wa_id: null, status: fromMe ? "read" : "received", sent_at: minutesAgo(minutes), file, file_status: null, file_path: null };
     });
     const last = rows.at(-1);
     whatsapp_messages.push(...rows);
@@ -881,7 +883,10 @@ export function buildSeed() {
   }
 
   [
-    ["confirmed", [[1500, false, "Oi! Vi o Instagram da escola e queria saber como funciona"], [1495, true, "Boa tarde! A primeira aula é gratuita e acontece num treino normal da turma."], [1480, false, null, "audio"], [14, false, "Já agendei!"], [12, false, "Precisa levar alguma coisa?"]], { unread: 2, pinned: true, note: "Prefere conversar depois das 18h." }],
+    ["confirmed", [[1500, false, "Oi! Vi o Instagram da escola e queria saber como funciona"], [1495, true, "Boa tarde! A primeira aula é gratuita e acontece num treino normal da turma."], [1480, false, null, "audio", null, sample("audio.wav", "audio/wav", 48000, 6)], [1470, false, "Olha a quadra que a gente joga", "image", null, sample("foto.jpg", "image/jpeg", 90000)],
+      [1460, false, "Gol no recreio", "video", null, sample("video.mp4", "video/mp4", 60000, 4)], [1450, false, "comprovante.pdf", "document", null, sample("documento.pdf", "application/pdf", 800, null, "comprovante.pdf")],
+      [1440, false, null, "location", null, { lat: -30.08, lng: -51.02 }], [1430, false, "Carla (tia)", "contact", null, { contacts: [{ name: "Carla (tia)", phone: "5500900005555" }] }], [1420, false, "foto-da-escola.exe", "document", null, { name: "foto-da-escola.exe", size: 90000 }], [1410, false, null, "sticker", null, sample("figurinha.webp", "image/webp", 9000)],
+      [14, false, "Já agendei!"], [12, false, "Precisa levar alguma coisa?"]], { unread: 2, pinned: true, note: "Prefere conversar depois das 18h." }],
     ["attended", [[1300, true, "Como foi a chegada em casa depois do treino? O que comentou da aula?"], [95, false, "Chegou falando sem parar, adorou"], [93, false, "Como faço a matrícula?"]], { unread: 2 }],
     ["waiting_list", [[2900, true, "Essa turma está sem vagas no momento. Entramos em contato assim que surgir uma vaga."], [2880, false, "Combinado, fico no aguardo"]], {}],
     ["follow_up", [[4500, false, "Vou conversar em casa e te aviso"], [4490, true, "Fica à vontade! Qualquer dúvida, é só chamar."]], {}],

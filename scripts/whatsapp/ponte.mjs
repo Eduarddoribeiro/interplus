@@ -14,12 +14,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { caller, parseEnv } from "../esteira/conexao.mjs";
-import { toMessage, toSend, toTick } from "./mensagens.mjs";
+import { toFile, toMessage, toSend, toTick } from "./mensagens.mjs";
 
 const root = (file) => fileURLToPath(new URL(`../../${file}`, import.meta.url));
 const SECRETS = root(".env.whatsapp");
 const EVOLUTION = "http://127.0.0.1:8085";
 const PORT = 8086;
+const BUCKET = "conversas";
+const MAX_FILE = 45 * 1024 * 1024; // igual ao limite do bucket
 const EVENTS = ["MESSAGES_UPSERT", "MESSAGES_UPDATE", "SEND_MESSAGE", "CONNECTION_UPDATE", "QRCODE_UPDATED"];
 
 const log = (text) => console.log(`${new Date().toLocaleTimeString("pt-BR")} ${text}`);
@@ -42,12 +44,12 @@ if (!env.WHATSAPP_CHAVE) {
 
 const db = caller({ url: env.VITE_SUPABASE_URL, apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY, key: env.WHATSAPP_CHAVE });
 
-async function evolution(path, body, method = body ? "POST" : "GET") {
+async function evolution(path, body, { method = body ? "POST" : "GET", timeout = 30_000 } = {}) {
   const response = await fetch(`${EVOLUTION}${path}`, {
     method,
     headers: { apikey: env.EVOLUTION_CHAVE, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) throw Object.assign(new Error(`Evolution respondeu ${response.status}`), { status: response.status });
   return response.json();
@@ -89,7 +91,11 @@ async function handle({ event, instance, data }) {
     for (const item of [data].flat()) {
       const jid = item?.key?.remoteJid;
       const message = toMessage(item, jid?.endsWith("@g.us") ? await groupName(instance, jid) : null);
-      if (message) await db("whatsapp_ponte_receber", { p_link: number.id, p_message: message });
+      if (!message) continue;
+      await db("whatsapp_ponte_receber", { p_link: number.id, p_message: message });
+
+      const file = toFile(item);
+      if (file) await db("whatsapp_ponte_detalhe", { p_link: number.id, p_wa_id: message.wa_id, p_file: file });
     }
   } else if (event === "messages.update") {
     for (const tick of [data].flat().map(toTick).filter(Boolean)) {
@@ -197,8 +203,8 @@ async function syncNumbers() {
   for (const number of [...numbers.values()]) {
     if (wanted.some((item) => item.id === number.id)) continue;
     numbers.delete(number.id);
-    await evolution(`/instance/logout/${number.instance}`, undefined, "DELETE").catch(() => null);
-    await evolution(`/instance/delete/${number.instance}`, undefined, "DELETE");
+    await evolution(`/instance/logout/${number.instance}`, undefined, { method: "DELETE" }).catch(() => null);
+    await evolution(`/instance/delete/${number.instance}`, undefined, { method: "DELETE" });
     log(`${number.name}: desligado.`);
   }
 
@@ -238,6 +244,44 @@ async function sendQueue() {
   }
 }
 
+/* ---------- Arquivos pedidos no painel ---------- */
+
+async function uploadFile({ link_id: linkId, wa_id: waId, path, mime, size }) {
+  if (size > MAX_FILE) throw new Error("maior que 45 MB");
+
+  const file = await evolution(`/chat/getBase64FromMediaMessage/${numbers.get(linkId)?.instance}`, { message: { key: { id: waId } } }, { timeout: 120_000 });
+  if (!file?.base64) throw new Error("o WhatsApp não tem mais o arquivo");
+
+  const key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const response = await fetch(`${env.VITE_SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      // Chave antiga (JWT) também vai no Authorization
+      ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      "Content-Type": mime || file.mimetype || "application/octet-stream",
+    },
+    body: Buffer.from(file.base64, "base64"),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!response.ok) throw new Error(`envio recusado (${response.status})`);
+}
+
+async function sendFiles() {
+  const open = openNumbers();
+  if (!open.length) return;
+  const wanted = (await db("whatsapp_ponte_arquivos", { p_links: open })) ?? [];
+  await Promise.all(
+    wanted.map(async (item) => {
+      const ok = await uploadFile(item).then(
+        () => true,
+        (error) => log(`Um arquivo não abriu: ${error.message}`),
+      );
+      await db("whatsapp_ponte_arquivo_pronto", { p_id: item.id, p_ok: ok === true });
+    }),
+  );
+}
+
 async function every(ms, action, label) {
   for (;;) {
     await action().catch((error) => log(`${label}: ${error.message}`));
@@ -256,6 +300,7 @@ try {
   every(5000, syncNumbers, "Números");
   every(30_000, checkAll, "Conexão");
   every(2000, sendQueue, "Envio");
+  every(2000, sendFiles, "Arquivos");
 } catch (error) {
   console.error(error.message);
   process.exit(1);

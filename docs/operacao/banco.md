@@ -37,3 +37,4 @@ O histórico de migrations do Supabase **não** está alinhado com esta pasta; a
 | `20261231140000_esteira.sql` | marca de programação, situação e chave da esteira | aplicado e conferido (2026-12-31) |
 | `20261231150000_mcp_meu_quadro.sql` | quadro inteiro para o Claude, com permissão separada | aplicado e conferido (2026-12-31) |
 | `20270102120000_conversas.sql` | conversas do WhatsApp e a chave da ponte | falta aplicar |
+| `20270102130000_conversas_midia.sql` | áudio, foto, vídeo e documento das conversas, em bucket privado | falta aplicar (depois do anterior) |

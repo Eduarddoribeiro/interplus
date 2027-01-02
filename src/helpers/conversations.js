@@ -172,3 +172,48 @@ export function linkNotice(status) {
   if (names("qr")) return `Falta ler o QR Code: ${names("qr")}.`;
   return names("off") ? `WhatsApp desconectado: ${names("off")}.` : null;
 }
+
+/* ---------- Áudio, foto, vídeo e documento ---------- */
+
+const FILE_KINDS = ["audio", "image", "video", "document", "sticker"];
+// Programa disfarçado de documento: o painel não abre
+const RISKY = /\.(exe|msi|bat|cmd|com|scr|pif|js|jse|vbs|vbe|wsf|ps1|jar|apk|lnk|reg|hta|iso|dll|html?|svg)$/i;
+
+/* Situação do arquivo de uma mensagem:
+ * none (não é arquivo), risky, ready, loading, failed ou idle. */
+export function fileStage(message) {
+  if (!FILE_KINDS.includes(message.kind)) return "none";
+  if (message.kind === "document" && RISKY.test(message.file?.name ?? message.body ?? "")) return "risky";
+  if (message.file_status === "ready") return "ready";
+  if (message.file_status === "failed") return "failed";
+  // Computador desligou no meio: depois de 5 minutos dá para pedir de novo
+  const stuck = message.file_at && Date.now() - new Date(message.file_at) > 5 * 60_000;
+  return message.file_status && !stuck ? "loading" : "idle";
+}
+
+// Como no WhatsApp, foto, figurinha e áudio abrem sozinhos; em grupo, só ao tocar
+export function opensAlone(message, isGroup) {
+  return !isGroup && ["image", "sticker", "audio"].includes(message.kind) && fileStage(message) === "idle" && Boolean(message.wa_id);
+}
+
+export function clockLabel(seconds) {
+  const total = Math.max(0, Math.round(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export function sizeLabel(bytes) {
+  if (!bytes) return "";
+  return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${(bytes / 1_000_000).toFixed(1).replace(".", ",")} MB`;
+}
+
+// PDF abre no navegador; o resto baixa com o nome certo
+export function documentLink(url, message) {
+  const name = message.file?.name ?? message.body ?? "documento";
+  if (message.file?.mime === "application/pdf") return url;
+  return `${url}${url.includes("?") ? "&" : "?"}download=${encodeURIComponent(name)}`;
+}
+
+export function mapLink(file) {
+  const valid = Number.isFinite(file?.lat) && Number.isFinite(file?.lng);
+  return valid ? `https://www.google.com/maps/search/?api=1&query=${file.lat},${file.lng}` : null;
+}

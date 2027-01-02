@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { QUICK_REPLIES } from "../constants/quickReplies";
-import { chatName, chatPhone, childrenNames, dayLabel, familyIndex, familyOf, linkNotice, listTime, matchReplies, messageText, numberStage, phoneKey, threadRows, visibleChats } from "./conversations";
+import {
+  chatName, chatPhone, childrenNames, clockLabel, dayLabel, documentLink, familyIndex, familyOf, fileStage, linkNotice, listTime, mapLink, matchReplies,
+  messageText, numberStage, opensAlone, phoneKey, sizeLabel, threadRows, visibleChats,
+} from "./conversations";
 
 const NOW = new Date(2027, 0, 2, 15, 0);
 const at = (day, hour) => new Date(2027, 0, day, hour).toISOString();
@@ -108,6 +111,35 @@ describe("Conversas", () => {
     expect(matchReplies("/", QUICK_REPLIES)).toHaveLength(QUICK_REPLIES.length);
     expect(matchReplies("/matri", QUICK_REPLIES).map((reply) => reply.title)).toEqual(["Quero matricular"]);
     expect(QUICK_REPLIES.filter((reply) => /R\$|\d+%/.test(reply.text))).toEqual([]);
+  });
+
+  it("foto e áudio abrem sozinhos; vídeo, documento e grupo só ao tocar", () => {
+    const message = (kind, fields) => ({ kind, wa_id: "A", file_status: null, ...fields });
+    expect(["image", "sticker", "audio", "video", "document", "text"].filter((kind) => opensAlone(message(kind), false))).toEqual(["image", "sticker", "audio"]);
+    expect(opensAlone(message("image"), true)).toBe(false);
+    expect(opensAlone(message("image", { file_status: "failed" }), false)).toBe(false);
+  });
+
+  it("situação do arquivo, e pedido parado há 5 minutos pode ser refeito", () => {
+    const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+    expect(fileStage({ kind: "text" })).toBe("none");
+    expect(fileStage({ kind: "audio", file_status: "wanted", file_at: ago(1) })).toBe("loading");
+    expect(fileStage({ kind: "audio", file_status: "fetching", file_at: ago(6) })).toBe("idle");
+    expect(fileStage({ kind: "audio", file_status: "ready", file_at: ago(60) })).toBe("ready");
+  });
+
+  it("programa disfarçado de documento não abre", () => {
+    const stage = (name) => fileStage({ kind: "document", file: { name }, file_status: "ready" });
+    expect(["boleto.pdf.exe", "foto.APK", "pagina.html"].map(stage)).toEqual(["risky", "risky", "risky"]);
+    expect(stage("comprovante.pdf")).toBe("ready");
+  });
+
+  it("PDF abre, o resto baixa; lugar sem coordenada não vira link", () => {
+    expect(documentLink("https://x/a?token=1", { file: { mime: "application/pdf", name: "a.pdf" } })).toBe("https://x/a?token=1");
+    expect(documentLink("https://x/a?token=1", { file: { mime: "text/html", name: "a.pdf" } })).toBe("https://x/a?token=1&download=a.pdf");
+    expect(mapLink({ lat: -30, lng: -51 })).toContain("query=-30,-51");
+    expect(mapLink({ lat: null, lng: "x" })).toBeNull();
+    expect([clockLabel(65), clockLabel(NaN), sizeLabel(900), sizeLabel(2_400_000)]).toEqual(["1:05", "0:00", "1 kB", "2,4 MB"]);
   });
 
   it("situação da ligação", () => {

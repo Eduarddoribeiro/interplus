@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { toAddress, toMessage, toSend, toTick } from "./mensagens.mjs";
+import { toAddress, toFile, toMessage, toSend, toTick } from "./mensagens.mjs";
 
 const person = { remoteJid: "550090000001@s.whatsapp.net", id: "A1", fromMe: false };
 const data = (fields) => ({ key: person, pushName: "Ana", messageType: "conversation", message: { conversation: "oi" }, messageTimestamp: 1798800000, ...fields });
@@ -40,6 +40,25 @@ describe("ponte das Conversas", () => {
     expect(toMessage(data({ messageType: "audioMessage", message: { audioMessage: {} } }))).toMatchObject({ kind: "audio", body: null });
     expect(toMessage(data({ contextInfo: { stanzaId: "Z9" } })).reply_wa_id).toBe("Z9");
     expect(toMessage(data({ messageType: "extendedTextMessage", message: { extendedTextMessage: { text: "sim", contextInfo: { stanzaId: "Z8" } } } }))).toMatchObject({ body: "sim", reply_wa_id: "Z8" });
+  });
+
+  it("detalhe do arquivo, sem o arquivo", () => {
+    const audio = { mimetype: "audio/ogg; codecs=opus", seconds: 12, fileLength: { low: 4000, high: 0 }, url: "x", mediaKey: "segredo" };
+    expect(toFile(data({ messageType: "audioMessage", message: { audioMessage: audio } }))).toEqual({ mime: "audio/ogg; codecs=opus", name: null, size: 4000, seconds: 12 });
+    expect(toFile(data())).toBeNull();
+    expect(toFile(data({ messageType: "locationMessage", message: { locationMessage: { degreesLatitude: -30, degreesLongitude: -51 } } }))).toEqual({ lat: -30, lng: -51 });
+  });
+
+  it("documento com legenda e conversa temporária vêm embrulhados", () => {
+    const wrapped = data({ messageType: "documentWithCaptionMessage", message: { documentWithCaptionMessage: { message: { documentMessage: { fileName: "a.pdf", mimetype: "application/pdf" } } } } });
+    expect(toMessage(wrapped)).toMatchObject({ kind: "document", body: "a.pdf" });
+    expect(toFile(wrapped)).toMatchObject({ name: "a.pdf", mime: "application/pdf" });
+    expect(toMessage(data({ messageType: "ephemeralMessage", message: { ephemeralMessage: { message: { conversation: "oi" } } } }))).toMatchObject({ kind: "text", body: "oi" });
+  });
+
+  it("contato enviado: nome e número", () => {
+    const vcard = "BEGIN:VCARD\nTEL;type=CELL;waid=5500900005555:+55 00 90000-5555\nEND:VCARD";
+    expect(toFile(data({ messageType: "contactMessage", message: { contactMessage: { displayName: "Carla", vcard } } }))).toEqual({ contacts: [{ name: "Carla", phone: "5500900005555" }] });
   });
 
   it("reação, edição e apagar não viram mensagem", () => {

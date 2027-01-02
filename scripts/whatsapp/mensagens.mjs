@@ -31,11 +31,19 @@ export function toAddress(key = {}) {
   return jids.find((jid) => /^\d+@lid$/.test(jid)) ?? null;
 }
 
+// Conversa temporária e documento com legenda vêm embrulhados
+const unwrap = (message) => {
+  const inner = message?.ephemeralMessage?.message ?? message?.documentWithCaptionMessage?.message;
+  return inner ? unwrap(inner) : message ?? {};
+};
+
+const typeOf = (data, content) => (KINDS[data?.messageType] && content[data.messageType] ? data.messageType : Object.keys(content).find((name) => KINDS[name]) ?? data?.messageType);
+
 export function toMessage(data, groupName = null) {
   const key = data?.key ?? {};
   const address = toAddress(key);
-  const content = data?.message ?? {};
-  const type = KINDS[data?.messageType] ? data.messageType : Object.keys(content).find((name) => KINDS[name]) ?? data?.messageType;
+  const content = unwrap(data?.message);
+  const type = typeOf(data, content);
   if (!address || !key.id || !type || IGNORED.test(type)) return null;
 
   const part = content[type];
@@ -57,6 +65,30 @@ export function toMessage(data, groupName = null) {
     reply_wa_id: context?.stanzaId ?? null,
     sent_at: Number(data.messageTimestamp) || Math.floor(Date.now() / 1000),
   };
+}
+
+// Número grande chega como número, texto ou { low, high }
+const toNumber = (value) => Number(value?.low ?? value) || null;
+const clip = (value) => (value ? String(value).slice(0, 200) : null);
+
+function toContact(card) {
+  const phone = String(card?.vcard ?? "").match(/waid=(\d+)/)?.[1] ?? String(card?.vcard ?? "").match(/TEL[^:]*:([^\r\n]+)/)?.[1]?.replace(/\D/g, "");
+  return { name: clip(card?.displayName), phone: clip(phone) };
+}
+
+/* O que a tela precisa saber antes de abrir: tipo, nome, tamanho e
+ * duração; lugar no mapa; contatos enviados. null quando não há. */
+export function toFile(data) {
+  const content = unwrap(data?.message);
+  const type = typeOf(data, content);
+  const part = content[type];
+  const kind = KINDS[type];
+  if (!part || !kind || kind === "text") return null;
+
+  if (kind === "location") return { lat: Number(part.degreesLatitude), lng: Number(part.degreesLongitude) };
+  if (kind === "contact") return { contacts: (part.contacts ?? [part]).slice(0, 10).map(toContact) };
+
+  return { mime: clip(part.mimetype), name: clip(part.fileName ?? part.title), size: toNumber(part.fileLength), seconds: toNumber(part.seconds) };
 }
 
 export function toTick(data) {

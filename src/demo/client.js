@@ -16,7 +16,7 @@ import { nextDueDate } from "../helpers/taskBoard";
 import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v14";
+const STORAGE_KEY = "demo-db-v15";
 const AUTH_KEY = "demo-signed-out";
 const FAMILY_KEY = "demo-family-phone";
 const OTP_KEY = "demo-family-otp";
@@ -967,6 +967,19 @@ function whatsappStart({ p_link, p_phone, p_name }) {
   return chat.id;
 }
 
+// O "arquivo" da demonstração já está em public/exemplo/conversas
+function whatsappFileRequest({ p_message }) {
+  const message = table("whatsapp_messages").find((row) => row.id === p_message);
+  if (!message?.file || message.file_status === "ready" || message.file_status === "fetching") return null;
+  message.file_status = "fetching";
+  setTimeout(() => {
+    message.file_status = message.file.demo ? "ready" : "failed";
+    message.file_path = message.file.demo ?? null;
+    persist();
+  }, 1200);
+  return null;
+}
+
 const DEMO_STAFF = [
   { user_id: "demo-user", name: "Visitante" },
   { user_id: "demo-secretaria", name: "Camila" },
@@ -1136,6 +1149,8 @@ const RPC = {
   },
   whatsapp_send: whatsappSend,
   whatsapp_start: whatsappStart,
+  whatsapp_file_request: whatsappFileRequest,
+  whatsapp_files_forget: () => null,
   my_staff_access: () => [{ can_view_health: true }],
   create_student_enrollment: createStudentEnrollment,
   public_enrollment_form: publicEnrollmentForm,
@@ -1275,5 +1290,11 @@ export function createDemoClient() {
       }
     },
     auth,
+    storage: {
+      from: () => ({
+        createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: path })), error: null }),
+        remove: async () => ({ data: [], error: null }),
+      }),
+    },
   };
 }
