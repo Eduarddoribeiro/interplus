@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
-import { Button, Count, Dialog, DialogActions, Panel, Tabs, urgencyRail } from "../ui";
+import { Button, Count, Dialog, DialogActions, Panel, Tabs } from "../ui";
 import { toast } from "../components/common/Toaster";
 import { formatPhone } from "../../helpers/phoneHelpers";
 
@@ -817,9 +817,7 @@ function ContactRow({
 
   return (
     <div
-      className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 last:border-b-0 lg:grid-cols-[1.5rem_minmax(0,2.2fr)_minmax(0,1.3fr)_5rem_minmax(0,1fr)_8rem_2.75rem] ${
-        duplicate ? urgencyRail("attention") : urgencyRail()
-      } ${checked ? "bg-canvas" : ""}`}
+      className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 last:border-b-0 lg:grid-cols-[1.5rem_minmax(0,2.2fr)_minmax(0,1.3fr)_5rem_minmax(0,1fr)_8rem_2.75rem] ${checked ? "bg-canvas" : ""}`}
     >
       <input
         type="checkbox"
@@ -902,7 +900,7 @@ function ContactRow({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`WhatsApp de ${title}`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-whatsapp touch:h-11 touch:w-11 hover:border-whatsapp"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-whatsapp transition-colors touch:h-11 touch:w-11 hover:bg-ok-soft"
           >
             <MessageCircle size={17} aria-hidden="true" />
           </a>

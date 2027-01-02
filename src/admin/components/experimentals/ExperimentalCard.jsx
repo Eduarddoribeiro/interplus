@@ -14,7 +14,7 @@ import {
   MapPin,
 } from "lucide-react";
 
-import { Button, urgencyRail, urgencyText } from "../../ui";
+import { Button, urgencyText } from "../../ui";
 import { toast } from "../common/Toaster";
 import { getSessionMessages } from "../../../helpers/whatsappMessages";
 import { isAwaitingResult } from "../../../helpers/experimentalRules";
@@ -81,7 +81,7 @@ const isReschedule =
   const detailsId = `experimental-${item.id}`;
 
   return (
-    <article className={`border-t border-line first:border-t-0 ${urgencyRail(urgency)}`}>
+    <article className="border-t border-line first:border-t-0">
       {/* LINHA */}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
@@ -159,7 +159,7 @@ const isReschedule =
               target="_blank"
               rel="noreferrer"
               aria-label={`WhatsApp de ${contact.responsible_name || contact.child_name || "contato"}`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-whatsapp touch:h-11 touch:w-11 hover:border-whatsapp"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-whatsapp transition-colors touch:h-11 touch:w-11 hover:bg-ok-soft"
             >
               <MessageCircle size={17} aria-hidden="true" />
             </a>

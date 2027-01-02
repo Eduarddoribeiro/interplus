@@ -3,7 +3,7 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from "react-rout
 import { Check, ChevronLeft, ChevronRight, ClipboardCheck, FileUp, MessageCircle, Plus, Search, Shirt } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
-import { Button, Count, Dialog, DialogActions, Panel, Tabs, inputClass, urgencyRail } from "../ui";
+import { Button, Count, Dialog, DialogActions, Panel, Tabs, inputClass } from "../ui";
 import { toast } from "../components/common/Toaster";
 import { Field } from "../components/students/FieldsDialog";
 
@@ -353,7 +353,7 @@ export default function Students() {
             {tab === "atrasadas" && (
               <li
                 aria-hidden="true"
-                className="hidden items-center gap-x-3 border-b border-l-[3px] border-line border-l-transparent bg-canvas py-2 pr-3 text-sm text-muted lg:flex"
+                className="hidden items-center gap-x-3 border-b border-line bg-canvas py-2 pr-3 text-sm text-muted lg:flex"
               >
                 <span className="grid flex-1 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-4 px-4">
                   <span>Aluno</span>
@@ -482,7 +482,7 @@ function pendingText({ open, overdue }) {
 }
 
 // Vermelho só na aba Atrasadas, onde a lista é o que fazer hoje;
-// em Ativos o atraso aparece em texto, sem faixa
+// em Ativos o atraso aparece em texto comum
 function StudentRow({ row, emphasizeLate, marked, onToggleTask }) {
   const { student, guardian, categoryName, overdue, enrollment } = row;
   const age = getAge(student.birth_date);
@@ -496,7 +496,7 @@ function StudentRow({ row, emphasizeLate, marked, onToggleTask }) {
   const showChips = Boolean(onToggleTask) && !left;
 
   return (
-    <li className={`flex flex-wrap items-center gap-x-3 border-t border-line first:border-t-0 lg:flex-nowrap ${urgencyRail(late && emphasizeLate ? "alert" : null)}`}>
+    <li className="flex flex-wrap items-center gap-x-3 border-t border-line first:border-t-0 lg:flex-nowrap">
       <Link
         to={`/admin/students/${student.id}`}
         className={`grid min-w-0 flex-1 gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-canvas ${
@@ -553,7 +553,7 @@ function StudentRow({ row, emphasizeLate, marked, onToggleTask }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`WhatsApp de ${guardian.name}`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-whatsapp touch:h-11 touch:w-11 hover:border-whatsapp"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-whatsapp transition-colors touch:h-11 touch:w-11 hover:bg-ok-soft"
           >
             <MessageCircle size={17} aria-hidden="true" />
           </a>

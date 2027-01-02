@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import SectionTitle from "../components/common/SectionTitle";
-import { Button, Panel, inputClass, urgencyRail } from "../ui";
+import { Button, Panel, inputClass } from "../ui";
 
 import { getContacts } from "../../services/contacts";
 import { errorMessage } from "../../helpers/errorMessage";
@@ -195,7 +195,7 @@ function JourneyCard({ item, backTo }) {
       <Link
         to={`/admin/contacts/${contact.id}`}
         state={{ back: { to: backTo, label: "Voltar para a jornada" } }}
-        className={`block rounded-lg border border-line bg-white px-3 py-2.5 transition-colors hover:border-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${urgencyRail(waiting ? "attention" : undefined)}`}
+        className="block rounded-lg border border-line bg-white px-3 py-2.5 transition-colors hover:border-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
         <span className="block break-words font-semibold text-ink sm:truncate">{contact.child_name || "Sem nome"}</span>
         <span className="block truncate text-sm text-muted">

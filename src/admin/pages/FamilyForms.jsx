@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
-import { Button, Panel, Tabs, urgencyRail } from "../ui";
+import { Button, Panel, Tabs } from "../ui";
 
 import { getFamilyForms } from "../../services/enrollmentForms";
 import { currentEnrollment } from "../../services/students";
@@ -135,7 +135,7 @@ export default function FamilyForms() {
       ) : (
         <Panel as="ul" className="overflow-hidden">
           {rows.map(({ student, invite }) => (
-            <li key={student.id} className={`border-t border-line first:border-t-0 ${urgencyRail(TABS.find((item) => item.value === tab).urgency)}`}>
+            <li key={student.id} className="border-t border-line first:border-t-0">
               <Link to={`/admin/students/${student.id}`} className="group flex items-center gap-3 px-4 py-3 hover:bg-canvas">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{student.name}</span>

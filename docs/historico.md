@@ -57,4 +57,6 @@ Uma linha por mudança, a mais nova no fim. Entra no mesmo PR da mudança.
 - 2026-12-31: MCP do Meu quadro (`scripts/mcp`): o Claude vê, cria, edita e move cards pela conversa, com permissão própria no botão Esteira. SQL `20261231150000_mcp_meu_quadro.sql`. Plano das rotinas de conteúdo do Instagram.
 - 2026-12-31: o MCP do Meu quadro passa a usar os certificados do Windows, para conectar em computador com antivírus que inspeciona conexões.
 - 2027-01-01: logos dos 6 primeiros parceiros no Portal da Família (`public/parceiros/`). Os parceiros entram por SQL, desligados.
+- 2027-01-01: menu do painel dividido por áreas (Interessados, Escola e Gestão), que abrem e fecham e somam as pendências quando fechadas.
 - 2027-01-02: Conversas, o WhatsApp da escola no painel (`/admin/conversas`): lista, balões, resposta citada, respostas prontas com "/", ficha da família ao lado e nota. Evolution 2.3.8 e ponte no computador da escola, sem custo; um número por unidade, com filtro; só quem conectou vê.
+- 2027-01-02: visual do painel mais limpo e com a cara da escola: menu vermelho com logo branco, sem faixas laterais, abas com traço e pendências sem caixa na Visão geral.
