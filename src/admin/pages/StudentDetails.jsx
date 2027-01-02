@@ -598,7 +598,7 @@ function GuardiansPanel({ guardians, onEdit, onAdd }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`WhatsApp de ${guardian.name}`}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-whatsapp touch:h-11 touch:w-11 hover:border-whatsapp"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-whatsapp transition-colors touch:h-11 touch:w-11 hover:bg-ok-soft"
                   >
                     <MessageCircle size={17} aria-hidden="true" />
                   </a>

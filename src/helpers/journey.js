@@ -76,7 +76,7 @@ function sessionLabel(contact) {
 }
 
 /*
- * O que o cartão mostra e se pede ação hoje (faixa amarela).
+ * O que o cartão mostra e se pede ação hoje (texto amarelo).
  * Só pede ação o que tem algo a fazer; tempo parado sem ação é texto cinza.
  */
 export function describeJourneyCard(contact, today = toLocalISO()) {

@@ -1,7 +1,8 @@
 import { Suspense, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-import Sidebar, { menuAlert } from "./Sidebar";
+import { menuAlert } from "./menu";
+import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import usePendingCounts from "./usePendingCounts";
 
