@@ -57,3 +57,4 @@ Uma linha por mudança, a mais nova no fim. Entra no mesmo PR da mudança.
 - 2026-12-31: MCP do Meu quadro (`scripts/mcp`): o Claude vê, cria, edita e move cards pela conversa, com permissão própria no botão Esteira. SQL `20261231150000_mcp_meu_quadro.sql`. Plano das rotinas de conteúdo do Instagram.
 - 2026-12-31: o MCP do Meu quadro passa a usar os certificados do Windows, para conectar em computador com antivírus que inspeciona conexões.
 - 2027-01-01: logos dos 6 primeiros parceiros no Portal da Família (`public/parceiros/`). Os parceiros entram por SQL, desligados.
+- 2027-01-01: página inicial refeita: a rolagem entra no escudo de cada foto, a idade e os benefícios aparecem no tecido da camisa, e as turmas abertas e os locais vêm do banco. Menu com atalhos e "Agendar" sempre à vista. As fotos ficam no Supabase Storage, fora do repositório. Substitui os PRs #21 e #64.

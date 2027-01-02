@@ -9,7 +9,6 @@ const DIRECT = [
   "src/admin/pages/Login.jsx",
   "src/components/family/FamilyLogin.jsx",
   "src/pages/FamilyPortal.jsx",
-  "src/pages/Landing.jsx",
 ];
 
 const files = readdirSync("src", { recursive: true })

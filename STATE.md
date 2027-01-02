@@ -2,8 +2,9 @@
 
 Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o que terminou vai para `docs/historico.md`. A situação de cada SQL fica em `docs/operacao/banco.md`.
 
-## Agora (2026-12-31)
+## Agora (2027-01-01)
 
+- **Página inicial nova** (branch `feat/site-imersivo`): antes do merge, criar o bucket público `site` no Supabase Storage com as 9 fotos e confirmar a autorização de imagem e os dados dos benefícios. Depois, fechar os PRs #21 e #64.
 - **Guia do projeto** neste formato: próxima etapa em `docs/planejamento/estrutura-por-modulo.md`.
 - **Esteira** (card do Meu quadro vira PR): falta ligar a chave no Meu quadro, salvar em `.env.esteira` e testar com um card pequeno.
 - **MCP do Meu quadro:** no ar, com a chave conferida no banco real. Falta o usuário ligar o quadro inteiro e testar criar um card. Depois: rotinas de conteúdo (`docs/planejamento/rotinas-de-conteudo.md`).
@@ -17,4 +18,4 @@ Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o qu
 - Pesquisa de 2027: trocar `SURVEY_SEASON` e `SURVEY_CLOSES_AT`.
 - Migração das etapas da captação: `docs/regras-negocio/captacao.md`.
 - Limpeza: remover da Vercel as variáveis antigas da integração de WhatsApp; SQL para remover os contatos de TESTE.
-- PRs antigos abertos: #21 (landing, espera fotos), #64 (FAQ), #71 (ficha pela experimental), #80 (pesquisa da secretaria).
+- PRs antigos abertos: #21 e #64 (landing, substituídos pela página nova), #71 (ficha pela experimental), #80 (pesquisa da secretaria).
