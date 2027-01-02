@@ -13,7 +13,7 @@ Site público e painel interno (CRM) da escola, usado pela equipe cadastrada em 
 
 | Assunto | Onde está |
 | --- | --- |
-| Contatos, experimentais, retornos, lista de interesse, jornada | `docs/regras-negocio/captacao.md` |
+| Contatos, experimentais, retornos, lista de interesse | `docs/regras-negocio/captacao.md` |
 | Alunos, pendências, saúde, camisa | `docs/regras-negocio/alunos.md` |
 | Conversas (WhatsApp) | `docs/regras-negocio/conversas.md` |
 | Eventos e rodadas | `docs/regras-negocio/eventos.md` |

@@ -3,6 +3,7 @@ import { Pin, Search, SquarePen, Users } from "lucide-react";
 import { CHAT_FILTERS, chatName, childrenNames, familyOf, listTime, messageText } from "../../../helpers/conversations";
 import { inputClass } from "../../ui";
 import MessageTicks from "./MessageTicks";
+import ViewSwitch from "./ViewSwitch";
 
 const initials = (name) => name.split(/\s+/).filter((part) => /^\p{L}/u.test(part)).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "#";
 
@@ -14,7 +15,7 @@ export function Avatar({ chat, name, size = "h-12 w-12 text-base" }) {
   );
 }
 
-export default function ChatList({ chats, total, index, numbers, linkId, currentId, filter, search, onLink, onFilter, onSearch, onOpen, onNew }) {
+export default function ChatList({ chats, total, index, numbers, linkId, currentId, filter, search, onLink, onFilter, onSearch, onOpen, onNew, onView }) {
   return (
     <section aria-label="Lista de conversas" className="flex h-full min-h-0 flex-col bg-white">
       <header className="flex items-center justify-between px-4 pt-4">
@@ -23,6 +24,10 @@ export default function ChatList({ chats, total, index, numbers, linkId, current
           <SquarePen size={20} />
         </button>
       </header>
+
+      <div className="px-4 pt-2">
+        <ViewSwitch view="conversa" onChange={onView} />
+      </div>
 
       {/* Com um número só, não há o que escolher */}
       {numbers.length > 1 ? (

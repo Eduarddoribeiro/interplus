@@ -9,7 +9,6 @@ import {
   MessageCircle,
   MessagesSquare,
   PhoneCall,
-  Route as RouteIcon,
   School,
   ShieldCheck,
   Trophy,
@@ -34,7 +33,6 @@ export const MENU = [
       { key: "experimentals", label: "Experimentais", icon: CalendarDays, to: "/admin/experimentals" },
       { key: "followUps", label: "Retornos", icon: PhoneCall, to: "/admin/follow-ups" },
       { key: "waitingList", label: "Lista de interesse", icon: ListChecks, to: "/admin/waiting-list" },
-      { key: "journey", label: "Jornada", icon: RouteIcon, to: "/admin/jornada" },
     ],
   },
   {
