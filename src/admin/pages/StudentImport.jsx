@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, FileUp } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
-import { Button, Panel, urgencyRail } from "../ui";
+import { Button, Panel } from "../ui";
 import { toast } from "../components/common/Toaster";
 
 import { decodeFile, findContact, findStudent, readSpreadsheet } from "../../helpers/studentImport";
@@ -436,9 +436,7 @@ function Check({ checked, onChange, children }) {
 function MatchRow({ record, action, onAction, options, children }) {
   return (
     <li
-      className={`flex flex-col gap-2 border-t border-line px-4 py-3 first:border-t-0 sm:flex-row sm:items-center ${urgencyRail(
-        action === ACTION.SKIP ? null : "attention",
-      )}`}
+      className="flex flex-col gap-2 border-t border-line px-4 py-3 first:border-t-0 sm:flex-row sm:items-center"
     >
       <div className="min-w-0 flex-1">
         <p className="font-medium">

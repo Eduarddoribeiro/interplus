@@ -1,73 +1,18 @@
-import {
-  LayoutDashboard,
-  Users,
-  CalendarDays,
-  PhoneCall,
-  ListChecks,
-  Route as RouteIcon,
-  ClipboardCheck,
-  BarChart3,
-  MessagesSquare,
-  ShieldCheck,
-  GraduationCap,
-  Trophy,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  X,
-} from "lucide-react";
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { signOut } from "../../services/auth";
 import { toast } from "../components/common/Toaster";
 import { Count } from "../ui";
 import { isDemo } from "../../lib/supabase";
 import { BRAND } from "../../constants/brand";
+import { activeGroupKey, groupCounts, MENU, menuCounts, mostUrgent } from "./menu";
 
 // Na demonstração o painel não mostra o nome de ninguém real
 const USER = isDemo
   ? { name: "Visitante", role: "Demonstração" }
   : { name: "Eduardo Ribeiro", role: "Administrador" };
-
-/*
- * Contador de cada item do menu a partir das pendências da Visão
- * geral. Só aparece o que pede ação: vermelho = atrasado, âmbar =
- * atenção. Números só informativos (lista de interesse, triagem)
- * ficam nas próprias telas, para o menu não virar ruído.
- */
-const count = (value, urgency, title) => (value ? { value, urgency, title } : null);
-
-// Lista de contadores do item (Alunos pode ter dois: atrasadas e fichas)
-export function menuCounts(key, pending) {
-  if (!pending) return [];
-
-  switch (key) {
-    case "experimentals":
-      return [
-        count(pending.overdue, "alert", "experimentais sem baixa") ??
-          count(pending.toConfirm, "attention", "experimentais para confirmar"),
-      ].filter(Boolean);
-    case "followUps":
-      return [count(pending.followUpsDue, "alert", "retornos vencidos")].filter(Boolean);
-    case "students":
-      return [
-        count(pending.studentsOverdue, "alert", "alunos com pendência atrasada"),
-        count(pending.formsToReview, "attention", "fichas da família para conferir"),
-      ].filter(Boolean);
-    case "tasks":
-      return [count(pending.tasksOverdue, "alert", "tarefas atrasadas")].filter(Boolean);
-    default:
-      return [];
-  }
-}
-
-const mostUrgent = (counts) => counts.find((entry) => entry.urgency === "alert") ?? counts[0] ?? null;
-
-// Para o botão do menu no celular: o contador mais urgente de todos os itens
-export function menuAlert(pending) {
-  return mostUrgent(menu.flatMap((item) => menuCounts(item.key, pending)));
-}
 
 const COLLAPSED_KEY = "admin-sidebar-collapsed";
 
@@ -79,20 +24,116 @@ function readCollapsed() {
   }
 }
 
-const menu = [
-  { key: "dashboard", label: "Visão geral", icon: LayoutDashboard, to: "/admin" },
-  { key: "contacts", label: "Contatos", icon: Users, to: "/admin/contacts" },
-  { key: "journey", label: "Jornada", icon: RouteIcon, to: "/admin/jornada" },
-  { key: "experimentals", label: "Experimentais", icon: CalendarDays, to: "/admin/experimentals" },
-  { key: "followUps", label: "Retornos", icon: PhoneCall, to: "/admin/follow-ups" },
-  { key: "waitingList", label: "Lista de interesse", icon: ListChecks, to: "/admin/waiting-list" },
-  { key: "students", label: "Alunos", icon: GraduationCap, to: "/admin/students" },
-  { key: "tasks", label: "Tarefas", icon: ClipboardCheck, to: "/admin/tarefas" },
-  { key: "events", label: "Eventos", icon: Trophy, to: "/admin/events" },
-  { key: "reports", label: "Relatórios", icon: BarChart3, to: "/admin/reports" },
-  { key: "survey", label: "Pesquisa dos pais", icon: MessagesSquare, to: "/admin/pesquisa" },
-  { key: "administration", label: "Administração", icon: ShieldCheck, to: "/admin/administration" },
-];
+const OPEN_GROUPS_KEY = "admin-sidebar-groups";
+
+function readOpenGroups() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function Counts({ counts, onBrand = true, className = "" }) {
+  if (!counts.length) return null;
+
+  return (
+    <span className={`flex gap-1 ${className}`}>
+      {counts.map((entry) => (
+        <span key={entry.urgency} title={`${entry.value} ${entry.title}`}>
+          <Count value={entry.value} urgency={entry.urgency} onBrand={onBrand} />
+          <span className="sr-only"> {entry.title}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const ROW =
+  "flex h-10 w-full items-center gap-3 rounded-lg pl-3 pr-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+
+function MenuLink({ item, pending, collapsed, nested = false, onClick }) {
+  const Icon = item.icon;
+  const counts = menuCounts(item.key, pending);
+  const dot = mostUrgent(counts);
+
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === "/admin"}
+      onClick={onClick}
+      title={collapsed ? item.label : undefined}
+      className={({ isActive }) =>
+        `${ROW} ${nested ? "pl-7" : ""} ${collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : ""} ${
+          isActive
+            ? "bg-white font-semibold text-inter-red"
+            : "text-white/90 hover:bg-inter-red-dark hover:text-white"
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span className="relative shrink-0">
+            <Icon size={18} aria-hidden="true" />
+
+            {/* Recolhido: o contador vira um ponto no ícone */}
+            {dot && collapsed && (
+              <span
+                aria-hidden="true"
+                className={`absolute -right-1 -top-1 hidden h-2 w-2 rounded-full bg-white ring-2 ring-inter-red lg:block ${dot.urgency === "alert" ? "" : "opacity-70"}`}
+              />
+            )}
+          </span>
+
+          <span className={`flex-1 ${collapsed ? "lg:sr-only" : ""}`}>{item.label}</span>
+          <Counts counts={counts} onBrand={!isActive} className={collapsed ? "lg:sr-only" : ""} />
+        </>
+      )}
+    </NavLink>
+  );
+}
+
+// Área que abre e fecha. Com o menu recolhido (só ícones) não há
+// título: os itens aparecem todos, separados por um traço.
+function MenuGroup({ group, pending, collapsed, open, active, onToggle, onNavigate }) {
+  const Icon = group.icon;
+  const listId = `menu-${group.key}`;
+
+  return (
+    <li className={collapsed ? "lg:mt-2 lg:border-t lg:border-white/20 lg:pt-2" : ""}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={listId}
+        className={`${ROW} text-left text-white/90 hover:bg-inter-red-dark hover:text-white ${
+          active ? "text-white" : ""
+        } ${collapsed ? "lg:hidden" : ""}`}
+      >
+        <Icon size={18} aria-hidden="true" className="shrink-0" />
+        <span className="flex-1">{group.label}</span>
+        {!open && <Counts counts={groupCounts(group, pending)} />}
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      <ul
+        id={listId}
+        className={`space-y-0.5 ${open ? "mt-0.5" : "hidden"} ${collapsed ? "lg:mt-0 lg:block" : ""}`}
+      >
+        {group.items.map((item) => (
+          <li key={item.key}>
+            <MenuLink item={item} pending={pending} collapsed={collapsed} nested onClick={onNavigate} />
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
 
 /*
  * Menu do painel.
@@ -101,6 +142,7 @@ const menu = [
  */
 export default function Sidebar({ open = false, onClose, pending }) {
   const navigate = useNavigate();
+  const activeGroup = activeGroupKey(useLocation().pathname);
   const closeRef = useRef(null);
 
   // Computador: menu recolhido só com os ícones (fica lembrado neste
@@ -117,6 +159,27 @@ export default function Sidebar({ open = false, onClose, pending }) {
       }
       return next;
     });
+  }
+
+  // Áreas abertas (lembradas neste navegador)
+  const [openGroups, setOpenGroups] = useState(readOpenGroups);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(openGroups));
+    } catch {
+      // sem storage: vale só até recarregar
+    }
+  }, [openGroups]);
+
+  // Entrar numa tela abre a área dela
+  useEffect(() => {
+    if (!activeGroup) return;
+    setOpenGroups((current) => (current.includes(activeGroup) ? current : [...current, activeGroup]));
+  }, [activeGroup]);
+
+  function toggleGroup(key) {
+    setOpenGroups((current) => (current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key]));
   }
 
   // Gaveta aberta no celular: foco no botão de fechar e Esc fecha
@@ -155,14 +218,14 @@ export default function Sidebar({ open = false, onClose, pending }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-white transition-[transform,width] duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-inter-red text-white transition-[transform,width] duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           collapsed ? "lg:w-16" : "lg:w-64"
         } ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         {/* Logo */}
         <div className={`flex items-center justify-between px-5 py-5 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
           <img
-            src={BRAND.logo}
+            src={BRAND.logoWhite}
             alt={BRAND.logoAlt}
             width={120}
             height={49}
@@ -175,7 +238,7 @@ export default function Sidebar({ open = false, onClose, pending }) {
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
             title={collapsed ? "Expandir menu" : "Recolher menu"}
-            className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-neutral-100 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink lg:inline-flex"
+            className="hidden rounded-lg p-2 text-white/80 transition-colors hover:bg-inter-red-dark hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:inline-flex"
           >
             {collapsed ? (
               <PanelLeftOpen size={19} aria-hidden="true" />
@@ -188,7 +251,7 @@ export default function Sidebar({ open = false, onClose, pending }) {
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-muted hover:bg-neutral-100 lg:hidden"
+            className="rounded-lg p-2 text-white hover:bg-inter-red-dark lg:hidden"
             aria-label="Fechar menu"
           >
             <X size={20} />
@@ -198,80 +261,46 @@ export default function Sidebar({ open = false, onClose, pending }) {
         {/* Menu */}
         <nav aria-label="Painel" className={`flex-1 overflow-y-auto px-3 ${collapsed ? "lg:px-2" : ""}`}>
           <ul className="space-y-0.5">
-            {menu.map((item) => {
-              const Icon = item.icon;
-              const counts = menuCounts(item.key, pending);
-              const dot = mostUrgent(counts);
-
-              return (
-                <li key={item.key}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === "/admin"}
-                    onClick={onClose}
-                    title={collapsed ? item.label : undefined}
-                    className={({ isActive }) =>
-                      `flex h-10 w-full items-center gap-3 rounded-lg border-l-[3px] pl-2.5 pr-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
-                        collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : ""
-                      } ${
-                        isActive
-                          ? "border-l-inter-red bg-neutral-100 text-ink"
-                          : "border-l-transparent text-muted hover:bg-neutral-50 hover:text-ink"
-                      }`
-                    }
-                  >
-                    <span className="relative shrink-0">
-                      <Icon size={18} aria-hidden="true" />
-
-                      {/* Recolhido: o contador vira um ponto no ícone */}
-                      {dot && collapsed && (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute -right-1 -top-1 hidden h-2 w-2 rounded-full ring-2 ring-white lg:block ${
-                            dot.urgency === "alert" ? "bg-alert" : "bg-attention"
-                          }`}
-                        />
-                      )}
-                    </span>
-
-                    <span className={`flex-1 ${collapsed ? "lg:sr-only" : ""}`}>{item.label}</span>
-
-                    {counts.length > 0 && (
-                      <span className={`flex gap-1 ${collapsed ? "lg:sr-only" : ""}`}>
-                        {counts.map((entry) => (
-                          <span key={entry.title} title={`${entry.value} ${entry.title}`}>
-                            <Count value={entry.value} urgency={entry.urgency} />
-                            <span className="sr-only"> {entry.title}</span>
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </NavLink>
+            {MENU.map((entry) =>
+              entry.items ? (
+                <MenuGroup
+                  key={entry.key}
+                  group={entry}
+                  pending={pending}
+                  collapsed={collapsed}
+                  open={openGroups.includes(entry.key)}
+                  active={entry.key === activeGroup}
+                  onToggle={() => toggleGroup(entry.key)}
+                  onNavigate={onClose}
+                />
+              ) : (
+                <li key={entry.key}>
+                  <MenuLink item={entry} pending={pending} collapsed={collapsed} onClick={onClose} />
                 </li>
-              );
-            })}
+              )
+            )}
           </ul>
         </nav>
 
         {/* Usuário */}
         <div
-          className={`flex items-center gap-3 border-t border-line px-5 py-4 ${
+          className={`flex items-center gap-3 border-t border-white/20 px-5 py-4 ${
             collapsed ? "lg:flex-col lg:gap-2 lg:px-0" : ""
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-ink">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-inter-red">
             {USER.name[0]}
           </div>
 
           <div className={`min-w-0 flex-1 ${collapsed ? "lg:sr-only" : ""}`}>
-            <p className="truncate text-sm font-semibold text-ink">{USER.name}</p>
-            <p className="text-xs text-muted">{USER.role}</p>
+            <p className="truncate text-sm font-semibold">{USER.name}</p>
+            <p className="text-xs text-white/85">{USER.role}</p>
           </div>
 
           <button
             type="button"
             onClick={handleSignOut}
-            className="rounded-lg p-2 text-muted transition-colors hover:bg-neutral-100 hover:text-ink"
+            className="rounded-lg p-2 text-white/80 transition-colors hover:bg-inter-red-dark hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             aria-label="Sair"
             title="Sair"
           >
