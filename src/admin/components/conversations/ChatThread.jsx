@@ -1,31 +1,21 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { CornerUpLeft, FileText, Image, MapPin, Mic, RotateCcw, User, Video } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CornerUpLeft, RotateCcw } from "lucide-react";
 
-import { hourLabel, KIND_LABEL, messageText, threadRows } from "../../../helpers/conversations";
+import { hourLabel, messageText, threadRows } from "../../../helpers/conversations";
+import MessageFile from "./MessageFile";
 import MessageTicks from "./MessageTicks";
+import PhotoViewer from "./PhotoViewer";
+import useFileUrls from "./useFileUrls";
 
-const KIND_ICON = { audio: Mic, image: Image, sticker: Image, video: Video, document: FileText, location: MapPin, contact: User };
-
-function Media({ kind, body }) {
-  const Icon = KIND_ICON[kind] ?? FileText;
-
-  return (
-    <span className="mb-1 flex items-center gap-2.5 rounded-md bg-black/5 px-3 py-2.5">
-      <Icon size={20} aria-hidden="true" className="shrink-0 text-muted" />
-      <span className="min-w-0">
-        <span className="block font-medium">{KIND_LABEL[kind] ?? KIND_LABEL.other}</span>
-        <span className="block text-xs text-muted">Abra no celular</span>
-        {body ? <span className="block">{body}</span> : null}
-      </span>
-    </span>
-  );
-}
-
-export default function ChatThread({ chatId, messages, name, hasMore, onMore, onReply, onRetry }) {
+export default function ChatThread({ chatId, messages, name, isGroup, online, hasMore, onMore, onReply, onRetry, onOpenFile, onChat }) {
   const box = useRef(null);
+  const content = useRef(null);
   const atEnd = useRef(true);
   const rows = useMemo(() => threadRows(messages ?? []), [messages]);
   const lastId = rows.at(-1)?.id;
+  const urls = useFileUrls(messages);
+  const [photoId, setPhotoId] = useState(null);
+  const photos = rows.filter((message) => message.kind === "image" && urls[message.file_path]).map((message) => ({ id: message.id, body: message.body, url: urls[message.file_path] }));
 
   useEffect(() => {
     atEnd.current = true;
@@ -36,6 +26,15 @@ export default function ChatThread({ chatId, messages, name, hasMore, onMore, on
     const node = box.current;
     if (node && (atEnd.current || rows.at(-1)?.status === "queued")) node.scrollTop = node.scrollHeight;
   }, [chatId, lastId]);
+
+  // Foto que termina de abrir aumenta a conversa: quem está no fim continua no fim
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      if (atEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight;
+    });
+    observer.observe(content.current);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
@@ -48,6 +47,7 @@ export default function ChatThread({ chatId, messages, name, hasMore, onMore, on
       }}
       className="min-h-0 flex-1 overflow-y-auto bg-chat-wall bg-[radial-gradient(#DFD7CA_1.4px,transparent_1.5px)] bg-[length:22px_22px] px-3 py-4 text-[0.9375rem] focus:outline-none sm:px-[5%]"
     >
+      <div ref={content}>
       {hasMore ? (
         <button type="button" onClick={onMore} className="mx-auto mb-3 block h-9 rounded-lg bg-white px-4 text-sm font-medium touch:h-11">
           Ver mais antigas
@@ -72,7 +72,11 @@ export default function ChatThread({ chatId, messages, name, hasMore, onMore, on
                   <span className="line-clamp-3">{messageText(message.reply.kind, message.reply.body)}</span>
                 </span>
               ) : null}
-              {message.kind === "text" ? message.body : <Media kind={message.kind} body={message.body} />}
+              {message.kind === "text" ? (
+                message.body
+              ) : (
+                <MessageFile message={message} url={urls[message.file_path]} isGroup={isGroup} online={online} onOpen={onOpenFile} onPhoto={setPhotoId} onChat={onChat} />
+              )}
               <span className="float-right ml-3 mt-1.5 inline-flex items-center gap-1 text-xs tabular-nums text-muted">
                 {hourLabel(message.sent_at)}
                 {message.from_me ? <MessageTicks status={message.status} /> : null}
@@ -97,6 +101,8 @@ export default function ChatThread({ chatId, messages, name, hasMore, onMore, on
           </div>
         </div>
       ))}
+      </div>
+      {photoId ? <PhotoViewer photos={photos} currentId={photoId} onChange={setPhotoId} onClose={() => setPhotoId(null)} /> : null}
     </div>
   );
 }

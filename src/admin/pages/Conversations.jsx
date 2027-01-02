@@ -15,7 +15,7 @@ import { chatName, chatPhone, childrenNames, familyIndex, familyOf, linkStage, v
 import { errorMessage } from "../../helpers/errorMessage";
 import { getTodayISO } from "../../helpers/contactPresentation";
 import { getContacts, scheduleFollowUp } from "../../services/contacts";
-import { deleteChat, getChats, getLinkStatus, getMessages, sendMessage, startChat, updateChat } from "../../services/conversations";
+import { deleteChat, getChats, getLinkStatus, getMessages, removeOldFiles, requestFile, sendMessage, startChat, updateChat } from "../../services/conversations";
 import { getStudents } from "../../services/students";
 
 const REFRESH_MS = 3000;
@@ -126,6 +126,7 @@ export default function Conversations() {
 
   useEffect(() => {
     loadPeople();
+    removeOldFiles().catch((err) => console.error("Erro ao limpar arquivos antigos:", err));
   }, [loadPeople]);
   usePolling(loadChats, REFRESH_MS);
   usePolling(loadThread, REFRESH_MS);
@@ -158,6 +159,20 @@ export default function Conversations() {
       toast(errorMessage(err, "Não foi possível salvar. Tente de novo."));
     }
   }
+
+  // `alone`: abriu sozinho ao aparecer na tela, então erro não vira aviso
+  const openFile = useCallback(
+    async (messageId, alone = false) => {
+      try {
+        await requestFile(messageId);
+        await loadThread();
+      } catch (err) {
+        console.error("Erro ao pedir arquivo:", err);
+        if (!alone) toast(errorMessage(err, "Não foi possível abrir. Tente de novo."));
+      }
+    },
+    [loadThread],
+  );
 
   async function send(body) {
     const answered = reply;
@@ -272,6 +287,10 @@ export default function Conversations() {
               onMore={() => setLimit((current) => current + PAGE)}
               onReply={setReply}
               onRetry={(message) => send(message.body)}
+              isGroup={chat.is_group}
+              online={stage === "open"}
+              onOpenFile={openFile}
+              onChat={(phone, personName) => start(phone, personName).catch((err) => toast(errorMessage(err, "Não foi possível abrir a conversa.")))}
             />
             <Composer key={chat.id} name={name} reply={reply} disabled={stage === "none"} onCancelReply={() => setReply(null)} onSend={send} />
           </section>

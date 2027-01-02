@@ -10,7 +10,7 @@ Lido no começo de uma sessão e atualizado no fim. Só o que está aberto: o qu
 
 ## Pendências
 
-- Conversas: aplicar `20270102120000_conversas.sql`, conectar o número (`docs/operacao/conversas.md`) e testar com mensagem de verdade. Depois: áudio e foto, e prazo de guarda.
+- Conversas: aplicar `20270102120000_conversas.sql` e `20270102130000_conversas_midia.sql`, conectar o número (`docs/operacao/conversas.md`) e testar com mensagem de verdade. Depois: enviar foto e arquivo, prazo de guarda do texto e um número por unidade.
 - Portal da Família: aplicar o SQL da carteirinha; cadastrar os parceiros; corrigir os 5 alunos ativos sem celular válido e conferir os celulares com o Sogni; trocar o envio de teste pela Edge Function `family-otp-whatsapp` (segredos da Evolution, número próprio) e apagar `family_sms_hook_teste`.
 - Confirmar no banco os SQLs marcados como "não confirmado".
 - Saúde só para a coordenação: aplicar o SQL com os e-mails certos.

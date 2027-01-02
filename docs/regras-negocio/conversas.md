@@ -2,7 +2,7 @@
 
 O WhatsApp da escola dentro do painel, com a ficha da família ao lado. Hoje é privado: só quem conectou o número vê.
 
-**Código:** `src/admin/pages/Conversations.jsx`, `src/admin/components/conversations/`, `src/services/conversations.js`, `src/helpers/conversations.js`, `src/constants/quickReplies.js`, `scripts/whatsapp/` (ponte e Docker), SQL `20270102120000_conversas.sql`. Como ligar: `docs/operacao/conversas.md`.
+**Código:** `src/admin/pages/Conversations.jsx`, `src/admin/components/conversations/`, `src/services/conversations.js`, `src/helpers/conversations.js`, `src/constants/quickReplies.js`, `scripts/whatsapp/` (ponte e Docker), SQL `20270102120000_conversas.sql` e `20270102130000_conversas_midia.sql`. Como ligar: `docs/operacao/conversas.md`.
 
 ## Quem pode o quê
 
@@ -25,6 +25,16 @@ O WhatsApp da escola dentro do painel, com a ficha da família ao lado. Hoje é 
 - Abrir a conversa zera o contador no CRM, mas não manda "lida" para a família.
 - Respostas prontas: "/" no campo. O arquivo é público, então preço, desconto e regra interna não entram (há teste).
 
+## Áudio, foto, vídeo e documento
+
+- O arquivo só sai do computador da escola quando o dono abre a conversa no painel. Foto, figurinha e áudio abrem sozinhos ao aparecer na tela; vídeo, documento e tudo de grupo, só ao tocar.
+- Fica num lugar privado (bucket `conversas`), que só o dono lê, e sai 30 dias depois. A limpeza roda quando o dono abre Conversas. Dá para abrir de novo enquanto o WhatsApp ainda tiver o arquivo.
+- Apagar a conversa apaga os arquivos dela antes.
+- Até 45 MB. Maior que isso, só no celular.
+- Programa (`.exe`, `.apk` e parecidos) nunca abre aqui: costuma ser golpe. PDF abre no navegador; outro documento baixa.
+- Lugar abre no mapa; contato recebido vira conversa com um toque.
+- Visualização única continua só no celular.
+
 ## O que nunca aparece
 
 - Nome, telefone ou texto de mensagem no terminal, em log, em URL, na esteira ou no MCP do Meu quadro.
@@ -37,7 +47,7 @@ A Priscila (nome inventado) pergunta se há turma para 6 anos. Ela aparece em "S
 
 ## Fora do escopo, por enquanto
 
-- Ouvir áudio e ver foto no CRM (aparecem como "Áudio" e "Foto", para abrir no celular). Guardar imagem de criança pede decisão sobre onde e por quanto tempo.
 - Enviar foto, áudio ou arquivo; reagir; apagar para todos.
-- Prazo de guarda das conversas: a decidir. Até lá, "Apagar conversa do CRM" remove uma por uma.
-- Várias unidades e mais de uma pessoa no mesmo número: pede regra de quem vê o quê e, para o número oficial, a API da Meta.
+- Prazo de guarda do texto das conversas: a decidir. Até lá, "Apagar conversa do CRM" remove uma por uma.
+- O uso principal é no computador: no celular existe o próprio WhatsApp.
+- **Direção decidida (2027-01-02):** o número de cada unidade dentro do mesmo CRM, no lugar de vários celulares. Várias unidades e mais de uma pessoa no mesmo número: pede regra de quem vê o quê e, para o número oficial, a API da Meta.

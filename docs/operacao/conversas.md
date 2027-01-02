@@ -35,7 +35,32 @@ select
 
 Esperado: `3`, `12`, `false`, `false`.
 
-## Desfazer
+### Áudio, foto e documento (`20270102130000_conversas_midia.sql`)
+
+```sql
+select
+  (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'whatsapp\_%') as funcoes,
+  (select public from storage.buckets where id = 'conversas') as bucket_publico,
+  (select count(*) from pg_policies where schemaname = 'storage' and policyname like 'conversas\_%') as policies,
+  has_function_privilege('anon', 'public.whatsapp_file_request(uuid)', 'execute') as publico_pede;
+```
+
+Esperado: `18`, `false`, `3`, `false`.
+
+Desfazer só esta parte (antes, esvaziar e apagar o bucket `conversas` no painel do Supabase, em Storage):
+
+```sql
+begin;
+drop policy conversas_insert on storage.objects;
+drop policy conversas_read on storage.objects;
+drop policy conversas_delete on storage.objects;
+drop function public.whatsapp_file_request(uuid), public.whatsapp_files_forget(uuid[]), public.whatsapp_ponte_detalhe(text, text, jsonb),
+  public.whatsapp_ponte_arquivos(text), public.whatsapp_ponte_arquivo_pronto(text, uuid, boolean), public.whatsapp_upload_open(text);
+alter table public.whatsapp_messages drop column file, drop column file_status, drop column file_path, drop column file_at;
+commit;
+```
+
+## Desfazer tudo
 
 Apaga as conversas guardadas no CRM. Contatos e alunos não mudam.
 
