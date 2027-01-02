@@ -1,6 +1,6 @@
 # Captação: do contato à matrícula
 
-Contatos, experimentais, retornos, lista de interesse e jornada.
+Contatos, experimentais, retornos, lista de interesse e etapas.
 
 **Código:** `src/services/contacts.js`, `src/services/schedule.js`, `src/services/publicRegistration.js`, `src/helpers/{followUpRules,experimentalRules,journey,contactTimeline}.js`, `src/constants/{contactStatus,followUpRules,lostReasons}.js`
 
@@ -15,7 +15,7 @@ Contatos, experimentais, retornos, lista de interesse e jornada.
 - Reagendar cancela todas as aulas ativas da criança, não só a mais recente. A falta já remarcada não oferece Reagendar, Programar retorno nem Encerrar.
 - Programar retorno é recusado quando já há experimental marcada.
 - Experimentais canceladas saem da agenda e ficam no histórico do contato.
-- Jornada (`/admin/jornada`) só mostra: não tem arrastar. Matriculado e Encerrado aparecem só dos últimos 30 dias.
+- O quadro por etapa é o Funil, dentro de Conversas (`docs/regras-negocio/conversas.md`). Matriculado e Encerrado aparecem só dos últimos 30 dias.
 
 ## Migração planejada (não aplicada)
 

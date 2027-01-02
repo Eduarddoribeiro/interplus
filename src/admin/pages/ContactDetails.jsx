@@ -249,7 +249,7 @@ export default function ContactDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // Quem abriu o contato pela Jornada volta para a Jornada (com os filtros)
+  // Quem abriu o contato pelo funil volta para o funil
   const { state: routeState } = useLocation();
   const back = routeState?.back ?? { to: "/admin/contacts", label: "Voltar para contatos" };
 

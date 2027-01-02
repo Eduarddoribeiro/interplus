@@ -9,7 +9,7 @@ import { CONTACT_STATUS_LABEL } from "../../../constants/contactStatus";
 const ageOf = (birth) => (birth ? Math.floor((Date.now() - new Date(`${birth}T12:00:00`)) / 31557600000) : null);
 
 // key={chat.id} na página: a nota recomeça a cada conversa
-export default function FamilyPanel({ chat, name, family, onClose, onRegister, onFollowUp, onNote, onDelete }) {
+export default function FamilyPanel({ chat, name, family, floating = false, onClose, onRegister, onFollowUp, onNote, onDelete }) {
   const [note, setNote] = useState(chat.note ?? "");
   const empty = !family.contacts.length && !family.students.length;
 
@@ -21,7 +21,7 @@ export default function FamilyPanel({ chat, name, family, onClose, onRegister, o
   }, [onClose]);
 
   return (
-    <aside aria-label="Ficha da família" className="fixed inset-y-0 right-0 z-40 w-full overflow-y-auto border-l border-line bg-white px-5 pb-6 sm:w-80 2xl:static 2xl:z-auto 2xl:w-80 2xl:shrink-0">
+    <aside aria-label="Ficha da família" className={`fixed inset-y-0 right-0 z-40 w-full overflow-y-auto border-l border-line bg-white px-5 pb-6 sm:w-80 ${floating ? "shadow-lg" : "2xl:static 2xl:z-auto 2xl:w-80 2xl:shrink-0"}`}>
       <header className="-mr-2 flex h-16 items-center justify-between">
         <h2 className="font-semibold">{chat.is_group ? "Dados do grupo" : "Ficha da família"}</h2>
         <button type="button" onClick={onClose} aria-label="Fechar ficha" className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-neutral-100">

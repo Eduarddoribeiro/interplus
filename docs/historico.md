@@ -59,3 +59,4 @@ Uma linha por mudança, a mais nova no fim. Entra no mesmo PR da mudança.
 - 2027-01-01: logos dos 6 primeiros parceiros no Portal da Família (`public/parceiros/`). Os parceiros entram por SQL, desligados.
 - 2027-01-02: Conversas, o WhatsApp da escola no painel (`/admin/conversas`): lista, balões, resposta citada, respostas prontas com "/", ficha da família ao lado e nota. Evolution 2.3.8 e ponte no computador da escola, sem custo; um número por unidade, com filtro; só quem conectou vê.
 - 2027-01-02: Conversas abre áudio, foto, vídeo, figurinha, documento, lugar e contato. O arquivo só sobe quando o dono abre a conversa e sai em 30 dias.
+- 2027-01-02: Funil dentro de Conversas: cartão da família abre a conversa ao lado e a etapa muda por botão. A tela Jornada saiu e o endereço antigo leva ao Funil.

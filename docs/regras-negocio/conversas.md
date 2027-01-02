@@ -2,7 +2,7 @@
 
 O WhatsApp da escola dentro do painel, com a ficha da família ao lado. Hoje é privado: só quem conectou o número vê.
 
-**Código:** `src/admin/pages/Conversations.jsx`, `src/admin/components/conversations/`, `src/services/conversations.js`, `src/helpers/conversations.js`, `src/constants/quickReplies.js`, `scripts/whatsapp/` (ponte e Docker), SQL `20270102120000_conversas.sql` e `20270102130000_conversas_midia.sql`. Como ligar: `docs/operacao/conversas.md`.
+**Código:** `src/admin/pages/Conversations.jsx`, `src/admin/components/conversations/`, `src/services/conversations.js`, `src/helpers/{conversations,funnel,journey}.js`, `src/constants/quickReplies.js`, `scripts/whatsapp/` (ponte e Docker), SQL `20270102120000_conversas.sql` e `20270102130000_conversas_midia.sql`. Como ligar: `docs/operacao/conversas.md`.
 
 ## Quem pode o quê
 
@@ -27,6 +27,26 @@ O WhatsApp da escola dentro do painel, com a ficha da família ao lado. Hoje é 
 - O nome do cadastro vale mais que o nome que a pessoa usa no WhatsApp.
 - Abrir a conversa zera o contador no CRM, mas não manda "lida" para a família.
 - Respostas prontas: "/" no campo. O arquivo é público, então preço, desconto e regra interna não entram (há teste).
+
+## O que vem do celular ao conectar
+
+- **Agenda de contatos não vem**, e nenhum cadastro é criado sozinho. Quem não está no CRM aparece com o nome do WhatsApp, em "Sem cadastro", com o botão Cadastrar contato.
+- **Conversa antiga não vem.** O CRM começa a guardar a partir da conexão; o histórico continua no celular. A conversa aparece na primeira mensagem nova, recebida ou enviada, mesmo pelo celular.
+- Pai ou mãe de aluno é reconhecido pelo telefone cadastrado. Se escrever de outro número, cai em "Sem cadastro".
+- Grupo aparece quando chega mensagem nova, no filtro Grupos, e nunca entra no Funil. Os grupos de uma comunidade e o de avisos chegam como grupo (falta conferir com o WhatsApp de verdade). Canal, status e lista de transmissão ficam de fora.
+- O celular continua funcionando igual. Apagar ou arquivar no CRM não muda nada nele.
+
+## Funil
+
+- Conversas tem duas visualizações: Conversa e Funil (`?ver=funil`). O Funil substitui a Jornada; `/admin/jornada` leva para ele.
+- Os cartões vêm dos contatos do CRM, não do WhatsApp: a equipe toda vê o Funil, mas a última mensagem e o contador só aparecem para quem conectou o número.
+- Tocar no cartão abre a conversa ao lado. Sem conversa ainda, oferece começar uma; sem número conectado, abre o WhatsApp de sempre.
+- A etapa muda por botão, em cima da conversa, com a data ou o motivo. Não há arrastar, porque a mudança mexe em aula e retorno. Usa os mesmos serviços de Experimentais e Retornos (`nextSteps` diz o que cada etapa permite).
+- "Veio" e "Faltou" só a partir do dia da aula. Matriculado não volta de etapa por aqui.
+- Com irmãos, a faixa deixa escolher a criança.
+- Conversa sem cadastro não tem etapa: o Funil avisa quantas são e leva até elas.
+- O contato não guarda a unidade. Ao filtrar por uma, só aparece quem conversa por aquele número.
+- Matriculado e Encerrado mostram só os últimos 30 dias; aluno antigo fica em Alunos e em Conversa.
 
 ## Áudio, foto, vídeo e documento
 
@@ -53,5 +73,5 @@ A Priscila (nome inventado) pergunta se há turma para 6 anos. Ela aparece em "S
 - Enviar foto, áudio ou arquivo; reagir; apagar para todos.
 - Prazo de guarda do texto das conversas: a decidir. Até lá, "Apagar conversa do CRM" remove uma por uma.
 - O uso principal é no computador: no celular existe o próprio WhatsApp.
-- **Funil dentro de Conversas (decidido em 2027-01-02, a construir):** Conversas terá duas visualizações, Conversa e Funil. No funil, o cartão da família abre a conversa ao lado, e a etapa muda por botão, não arrastando. A Jornada sai do menu.
+- Trazer o histórico antigo do celular: a decidir.
 - Mais de uma pessoa no mesmo número: pede regra de quem vê o quê e, para o número oficial, a API da Meta.

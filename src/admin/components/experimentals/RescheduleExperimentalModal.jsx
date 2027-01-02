@@ -58,7 +58,9 @@ export default function RescheduleExperimentalModal({
       busy={saving}
       title={session.experimental_date ? "Reagendar experimental" : "Agendar experimental"}
       description={
-        session.status === "no_show"
+        !session.experimental_date
+          ? contact.child_name
+          : session.status === "no_show"
           ? `${contact.child_name}. A falta continua registrada no histórico.`
           : session.status === "follow_up"
             ? `${contact.child_name}. A família sai de Retornos e volta para a agenda.`

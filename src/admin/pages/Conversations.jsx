@@ -2,25 +2,36 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArrowLeft, MailOpen, MoreVertical, PanelRight, Pin, Smartphone } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
-import { Button, Dialog, DialogActions, inputClass } from "../ui";
+import { Button, buttonClass, inputClass } from "../ui";
 import { toast } from "../components/common/Toaster";
 import NewContactModal from "../components/contacts/NewContactModal";
 import ChatList, { Avatar } from "../components/conversations/ChatList";
 import ChatThread from "../components/conversations/ChatThread";
 import Composer from "../components/conversations/Composer";
 import FamilyPanel from "../components/conversations/FamilyPanel";
+import FormDialog from "../components/conversations/FormDialog";
+import FunnelBoard from "../components/conversations/FunnelBoard";
 import LinkDialog from "../components/conversations/LinkDialog";
+import StageBar, { FollowUpDialog } from "../components/conversations/StageBar";
 import ConfirmDialog from "./administration/components/ConfirmDialog";
 import { chatName, chatPhone, childrenNames, familyIndex, familyOf, linkNotice, numberStage, visibleChats } from "../../helpers/conversations";
 import { errorMessage } from "../../helpers/errorMessage";
-import { getTodayISO } from "../../helpers/contactPresentation";
-import { getContacts, scheduleFollowUp } from "../../services/contacts";
+import { createWhatsAppUrl } from "../../helpers/contactPresentation";
+import { contactInFocus, stageOf } from "../../helpers/funnel";
+import { getContacts } from "../../services/contacts";
 import { deleteChat, getChats, getLinkStatus, getMessages, removeOldFiles, requestFile, sendMessage, startChat, updateChat } from "../../services/conversations";
 import { getStudents } from "../../services/students";
 
 const REFRESH_MS = 3000;
 const STATUS_MS = 15000;
+const PEOPLE_MS = 60000;
 const PAGE = 100;
+
+// No funil, a conversa abre ao lado do quadro
+const PANE = {
+  conversa: "flex h-full min-w-0 flex-1 flex-col",
+  funil: "flex h-full min-w-0 flex-1 flex-col border-l border-line lg:w-[26rem] lg:flex-none",
+};
 
 // Chama `action` já, a cada `ms` e ao voltar para a aba; parado com a aba escondida
 function usePolling(action, ms) {
@@ -47,11 +58,14 @@ function usePolling(action, ms) {
 export default function Conversations() {
   const [params, setParams] = useSearchParams();
   const currentId = params.get("conversa");
+  const familyId = params.get("familia");
+  const view = params.get("ver") === "funil" ? "funil" : "conversa";
+  const funnel = view === "funil";
 
   const [chats, setChats] = useState(null);
   const [thread, setThread] = useState({ chatId: null, messages: null });
   const [limit, setLimit] = useState(PAGE);
-  const [people, setPeople] = useState({ contacts: [], students: [] });
+  const [people, setPeople] = useState(null);
   const [status, setStatus] = useState(undefined);
   const [failed, setFailed] = useState(false);
 
@@ -65,16 +79,21 @@ export default function Conversations() {
   const openId = useRef(currentId);
   openId.current = currentId;
 
-  const index = useMemo(() => familyIndex(people.contacts, people.students), [people]);
+  const index = useMemo(() => familyIndex(people?.contacts, people?.students), [people]);
   const shown = useMemo(() => visibleChats(chats ?? [], { filter, linkId, search, index }), [chats, filter, linkId, search, index]);
   const chat = chats?.find((item) => item.id === currentId) ?? null;
   const family = chat ? familyOf(chat, index) : null;
-  const name = chat ? chatName(chat, family) : "";
+  const contact = contactInFocus(chat ? family.contacts : people?.contacts.filter((item) => item.id === familyId) ?? [], familyId);
+  const siblings = chat ? family.contacts.filter((item) => !item.archived_at && stageOf(item)) : [];
+  const name = chat ? chatName(chat, family) : contact?.responsible_name || contact?.child_name || "";
+  const opened = Boolean(chat || (funnel && contact));
+  const unknown = useMemo(() => (people ? visibleChats(chats ?? [], { filter: "new", linkId, index }).length : 0), [people, chats, linkId, index]);
   const messages = thread.chatId === currentId ? thread.messages : null;
   const numbers = status?.numbers ?? [];
   const unit = numbers.length > 1 ? numbers.find((number) => number.id === chat?.link_id)?.name : null;
   // undefined: ainda não perguntou, então não mostra aviso
-  const notice = status === undefined ? null : linkNotice(status);
+  // No funil, quem não tem número conectado trabalha normalmente: sem aviso
+  const notice = status === undefined || (funnel && !status) ? null : linkNotice(status);
   const stage = status === undefined || !chat ? "open" : numberStage(status, chat.link_id);
 
   const loadPeople = useCallback(async () => {
@@ -123,26 +142,27 @@ export default function Conversations() {
   }, []);
 
   useEffect(() => {
-    loadPeople();
     removeOldFiles().catch((err) => console.error("Erro ao limpar arquivos antigos:", err));
-  }, [loadPeople]);
+  }, []);
+  usePolling(loadPeople, PEOPLE_MS);
   usePolling(loadChats, REFRESH_MS);
   usePolling(loadThread, REFRESH_MS);
   usePolling(loadStatus, dialog === "link" ? REFRESH_MS : STATUS_MS);
 
   const show = useCallback(
-    (id) => {
+    (id, { family: nextFamily = null, view: nextView = view } = {}) => {
       setReply(null);
       setMenu(false);
       setLimit(PAGE);
-      // No celular, o Voltar do aparelho volta para a lista
-      setParams(id ? { conversa: id } : {});
+      // No celular, o Voltar do aparelho volta para a lista ou o funil
+      const next = { ver: nextView === "funil" ? "funil" : null, conversa: id, familia: nextFamily };
+      setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value)));
     },
-    [setParams],
+    [setParams, view],
   );
 
-  function open(item) {
-    show(item.id);
+  function open(item, family) {
+    show(item.id, { family });
     setChats((rows) => rows.map((row) => (row.id === item.id ? { ...row, unread: 0 } : row)));
     if (item.unread) updateChat(item.id, { unread: 0 }).catch((err) => console.error("Erro ao marcar como lida:", err));
   }
@@ -192,7 +212,7 @@ export default function Conversations() {
     setDialog(null);
     setFilter("all");
     setLinkId("");
-    show(id);
+    show(id, { family: familyId });
   }
 
   async function remove() {
@@ -221,8 +241,24 @@ export default function Conversations() {
       ) : null}
 
       <div className="flex min-h-0 flex-1">
-        <div className={`h-full w-full shrink-0 border-r border-line md:block md:w-80 xl:w-96 ${chat ? "hidden" : ""}`}>
-          {chats ? (
+        <div className={`h-full ${funnel ? "min-w-0 flex-1 lg:block" : "w-full shrink-0 border-r border-line md:block md:w-80 xl:w-96"} ${opened ? "hidden" : ""}`}>
+          {funnel && chats && people ? (
+            <FunnelBoard
+              contacts={people.contacts}
+              chats={chats}
+              numbers={numbers}
+              linkId={linkId}
+              currentId={opened ? contact?.id : null}
+              unknown={unknown}
+              onLink={setLinkId}
+              onView={(next) => show(currentId, { view: next })}
+              onUnknown={() => {
+                setFilter("new");
+                show(null, { view: "conversa" });
+              }}
+              onOpen={(item, itsChat) => (itsChat ? open(itsChat, item.id) : show(null, { family: item.id }))}
+            />
+          ) : !funnel && chats ? (
             <ChatList
               chats={shown}
               total={chats.length}
@@ -237,6 +273,7 @@ export default function Conversations() {
               onSearch={setSearch}
               onOpen={open}
               onNew={() => setDialog("new")}
+              onView={(next) => show(currentId, { view: next })}
             />
           ) : failed ? (
             <p role="alert" className="p-6 text-sm text-alert-text">Não foi possível carregar as conversas. Tentando de novo.</p>
@@ -244,9 +281,9 @@ export default function Conversations() {
         </div>
 
         {chat ? (
-          <section aria-label={`Conversa com ${name}`} className="flex h-full min-w-0 flex-1 flex-col">
+          <section aria-label={`Conversa com ${name}`} className={PANE[view]}>
             <header className="relative flex min-h-16 shrink-0 items-center gap-1 border-b border-line bg-white px-2 md:pl-4">
-              <button type="button" onClick={() => show(null)} aria-label="Voltar para a lista" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted md:hidden">
+              <button type="button" onClick={() => show(null)} aria-label={funnel ? "Fechar conversa" : "Voltar para a lista"} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted ${funnel ? "" : "md:hidden"}`}>
                 <ArrowLeft size={20} />
               </button>
               <button type="button" onClick={() => setPanel(true)} className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
@@ -281,6 +318,8 @@ export default function Conversations() {
               ) : null}
             </header>
 
+            {contact ? <StageBar key={contact.id} contact={contact} siblings={siblings} onPick={(id) => show(chat.id, { family: id })} onChanged={loadPeople} /> : null}
+
             <ChatThread
               chatId={chat.id}
               messages={messages}
@@ -296,7 +335,21 @@ export default function Conversations() {
             />
             <Composer key={chat.id} name={name} reply={reply} disabled={stage === "none" || stage === "inactive"} onCancelReply={() => setReply(null)} onSend={send} />
           </section>
-        ) : (
+        ) : opened ? (
+          <section aria-label={`Família de ${contact.child_name}`} className={PANE.funil}>
+            <header className="flex min-h-16 shrink-0 items-center gap-1 border-b border-line bg-white px-2">
+              <button type="button" onClick={() => show(null)} aria-label="Fechar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted">
+                <ArrowLeft size={20} />
+              </button>
+              <span className="min-w-0">
+                <span className="block break-words font-semibold leading-tight">{name}</span>
+                <span className="block break-words text-xs text-muted">{contact.child_name}</span>
+              </span>
+            </header>
+            <StageBar key={contact.id} contact={contact} siblings={[]} onChanged={loadPeople} />
+            <StartChat key={`inicio-${contact.id}`} contact={contact} numbers={numbers.filter((number) => number.active)} linkId={linkId} onStart={start} />
+          </section>
+        ) : funnel ? null : (
           <div className="hidden flex-1 flex-col items-center justify-center gap-4 bg-chat-wall p-6 text-center md:flex">
             <p className="text-muted">Escolha uma conversa na lista.</p>
             <Button onClick={() => setDialog("link")}>
@@ -311,6 +364,7 @@ export default function Conversations() {
             chat={chat}
             name={name}
             family={family}
+            floating={funnel}
             onClose={() => setPanel(false)}
             onRegister={() => setDialog("register")}
             onFollowUp={(contact) => setDialog({ followUp: contact })}
@@ -340,41 +394,38 @@ export default function Conversations() {
   );
 }
 
-// Campos + salvar de uma janela pequena; o erro fica na janela
-function FormDialog({ open, title, description, action, fallback, onClose, onSubmit, children }) {
+// Família do funil que ainda não conversou por aqui
+function StartChat({ contact, numbers, linkId, onStart }) {
+  const [from, setFrom] = useState(linkId || numbers[0]?.id || "");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const url = createWhatsAppUrl(contact.phone);
 
-  useEffect(() => {
-    if (open) setError("");
-  }, [open]);
-
-  async function submit(event) {
-    event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+  async function begin() {
     try {
       setBusy(true);
-      setError("");
-      await onSubmit(values);
+      await onStart(from || numbers[0].id, contact.phone, contact.responsible_name);
     } catch (err) {
-      console.error(err);
-      setError(errorMessage(err, fallback));
-    } finally {
+      toast(errorMessage(err, "Não foi possível abrir a conversa."));
       setBusy(false);
     }
   }
 
   return (
-    <Dialog open={open} onClose={onClose} busy={busy} size="sm" title={title} description={description}>
-      <form onSubmit={submit} className="space-y-4">
-        {children}
-        {error ? <p role="alert" className="text-sm font-medium text-alert-text">{error}</p> : null}
-        <DialogActions>
-          <Button onClick={onClose} disabled={busy}>Cancelar</Button>
-          <Button type="submit" variant="primary" disabled={busy}>{action}</Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-chat-wall p-6 text-center">
+      <p className="text-muted">{contact.phone ? "Nenhuma mensagem com esta família ainda." : "Este contato está sem telefone."}</p>
+      {contact.phone && numbers.length > 1 ? (
+        <label className="text-sm">
+          Pelo número de
+          <select value={from} onChange={(event) => setFrom(event.target.value)} className={`${inputClass} mt-1.5`}>
+            {numbers.map((number) => <option key={number.id} value={number.id}>{number.name}</option>)}
+          </select>
+        </label>
+      ) : null}
+      {contact.phone && numbers.length ? <Button onClick={begin} disabled={busy}>Começar a conversa</Button> : null}
+      {/* Sem número conectado, abre no WhatsApp de sempre */}
+      {url && !numbers.length ? <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass()}>Abrir no WhatsApp</a> : null}
+      <Button variant="quiet" size="sm" to={`/admin/contacts/${contact.id}`} state={{ back: { to: `/admin/conversas?ver=funil&familia=${contact.id}`, label: "Voltar para o funil" } }}>Abrir contato</Button>
+    </div>
   );
 }
 
@@ -396,28 +447,6 @@ function NewChatDialog({ open, numbers, linkId, onClose, onStart }) {
       <label className="block text-sm font-medium">
         Nome (opcional)
         <input name="person" maxLength={200} className={`${inputClass} mt-1.5`} />
-      </label>
-    </FormDialog>
-  );
-}
-
-function FollowUpDialog({ contact, onClose, onSaved }) {
-  async function save({ date, notes }) {
-    await scheduleFollowUp(contact.id, date, notes);
-    await onSaved();
-    toast("Retorno programado", { type: "success" });
-    onClose();
-  }
-
-  return (
-    <FormDialog open={Boolean(contact)} title="Programar retorno" description={contact?.child_name} action="Programar" fallback="Não foi possível programar o retorno." onClose={onClose} onSubmit={save}>
-      <label className="block text-sm font-medium">
-        Data do retorno
-        <input name="date" type="date" required min={getTodayISO()} data-autofocus className={`${inputClass} mt-1.5`} />
-      </label>
-      <label className="block text-sm font-medium">
-        Observação
-        <textarea name="notes" rows={3} className={`${inputClass} mt-1.5`} />
       </label>
     </FormDialog>
   );
