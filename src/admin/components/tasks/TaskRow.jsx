@@ -1,6 +1,6 @@
 import { Check, Repeat } from "lucide-react";
 
-import { urgencyRail, urgencyText } from "../../ui";
+import { urgencyText } from "../../ui";
 
 import { TASK_REPEAT_LABEL } from "../../../constants/tasks";
 import { taskUrgency } from "../../../helpers/taskBoard";
@@ -42,7 +42,7 @@ export default function TaskRow({ task, today, ownerName, busy, onOpen, onToggle
       onDragEnd={onDragEnd}
       className={`flex items-start gap-3 px-3 py-2.5 ${
         card ? "rounded-lg border border-line bg-white" : "border-t border-line first:border-t-0 sm:px-4"
-      } ${urgencyRail(urgency)} ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${busy ? "opacity-60" : ""}`}
+      } ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${busy ? "opacity-60" : ""}`}
     >
       <button
         type="button"

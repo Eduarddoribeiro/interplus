@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarPlus, ChevronDown, GraduationCap, MessageCircle, RotateCcw, XCircle } from "lucide-react";
 
-import { Button, urgencyRail, urgencyText } from "../../ui";
+import { Button, urgencyText } from "../../ui";
 
 import {
   createWhatsAppUrl,
@@ -44,7 +44,7 @@ export default function FollowUpCard({ item, today, onAction, onQuickReschedule 
   const detailsId = `follow-up-${item.id}`;
 
   return (
-    <article className={`border-b border-line last:border-b-0 ${urgencyRail(urgency)}`}>
+    <article className="border-b border-line last:border-b-0">
       <div className="grid grid-cols-1 items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.6fr)_6rem_minmax(0,1fr)_auto]">
         <button
           type="button"
@@ -89,7 +89,7 @@ export default function FollowUpCard({ item, today, onAction, onQuickReschedule 
               target="_blank"
               rel="noreferrer"
               aria-label={`WhatsApp de ${item.responsible_name || name}`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-whatsapp touch:h-11 touch:w-11 hover:border-whatsapp"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-whatsapp transition-colors touch:h-11 touch:w-11 hover:bg-ok-soft"
             >
               <MessageCircle size={17} aria-hidden="true" />
             </a>
