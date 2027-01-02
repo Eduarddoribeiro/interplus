@@ -5,10 +5,12 @@ import { supabase } from "../lib/supabase";
  * de quem está logado. Enviar é pôr na fila: quem envia é a ponte
  * (scripts/whatsapp/ponte.mjs).
  */
-const CHAT = "id, address, name, is_group, unread, pinned, archived, note, last_body, last_kind, last_from_me, last_status, last_message_at, created_at";
+const CHAT = "id, link_id, address, name, is_group, unread, pinned, archived, note, last_body, last_kind, last_from_me, last_status, last_message_at, created_at";
 const MESSAGE = "id, wa_id, from_me, author, kind, body, reply_wa_id, status, sent_at";
 
 const unwrap = ({ data, error }) => {
+  // P0001: aviso escrito por nós no banco, em português; a tela mostra como está
+  if (error?.code === "P0001") throw new Error(error.message);
   if (error) throw error;
   return data;
 };
@@ -38,13 +40,14 @@ export async function sendMessage(chatId, body, replyWaId = null) {
   return unwrap(await supabase.rpc("whatsapp_send", { p_chat: chatId, p_body: body, p_reply_wa_id: replyWaId }));
 }
 
-export async function startChat(phone, name) {
-  return unwrap(await supabase.rpc("whatsapp_start", { p_phone: phone, p_name: name ?? null }));
+// linkId: de qual número da escola sai a conversa
+export async function startChat(linkId, phone, name) {
+  return unwrap(await supabase.rpc("whatsapp_start", { p_link: linkId, p_phone: phone, p_name: name ?? null }));
 }
 
-// null sem chave; senão { state, qr, seen_at, online }
+// null sem chave; senão { online, numbers: [{ id, name, active, state, qr }] }
 export async function getLinkStatus() {
-  return unwrap(await supabase.rpc("whatsapp_status"))?.[0] ?? null;
+  return unwrap(await supabase.rpc("whatsapp_status")) ?? null;
 }
 
 export async function createLinkKey() {
@@ -53,6 +56,15 @@ export async function createLinkKey() {
 
 export async function revokeLinkKey() {
   unwrap(await supabase.rpc("whatsapp_key_revoke"));
+}
+
+// Cria um número, ou muda o nome e religa o que já existe
+export async function saveNumber(name, id = null) {
+  return unwrap(await supabase.rpc("whatsapp_number_save", { p_name: name, p_id: id }));
+}
+
+export async function turnOffNumber(id) {
+  unwrap(await supabase.rpc("whatsapp_number_off", { p_id: id }));
 }
 
 // Para o contador do menu: conversas com mensagem não lida

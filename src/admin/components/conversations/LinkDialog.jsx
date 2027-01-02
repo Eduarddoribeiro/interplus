@@ -2,24 +2,25 @@ import { useState } from "react";
 
 import { Button, Dialog, DialogActions, inputClass } from "../../ui";
 import { errorMessage } from "../../../helpers/errorMessage";
-import { linkStage } from "../../../helpers/conversations";
-import { createLinkKey, revokeLinkKey } from "../../../services/conversations";
+import { numberStage } from "../../../helpers/conversations";
+import { createLinkKey, revokeLinkKey, saveNumber, turnOffNumber } from "../../../services/conversations";
 
 const STAGE = {
-  none: "Ainda não conectado.",
-  offline: "A ponte está parada no computador.",
-  off: "A ponte está ligada, mas o WhatsApp está desconectado.",
-  qr: "Falta ler o QR Code com o celular da escola.",
-  open: "Conectado.",
+  offline: "Computador desligado ou ponte parada",
+  inactive: "Desligado. As conversas continuam aqui",
+  off: "Desconectado, aguarde o QR Code",
+  qr: "Falta ler o QR Code",
+  open: "Conectado",
 };
 
-/* Liga o WhatsApp. A chave aparece uma vez só; o banco guarda o hash. */
+/* Liga o computador (uma chave) e os números (um por unidade). A chave
+ * aparece uma vez só; o banco guarda o hash. */
 export default function LinkDialog({ open, status, onClose, onChanged }) {
   const [line, setLine] = useState("");
   const [copied, setCopied] = useState(false);
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const stage = linkStage(status);
 
   async function run(action) {
     try {
@@ -51,6 +52,11 @@ export default function LinkDialog({ open, status, onClose, onChanged }) {
     }
   }
 
+  function add(event) {
+    event.preventDefault();
+    if (name.trim()) run(async () => { await saveNumber(name.trim()); setName(""); });
+  }
+
   return (
     <Dialog
       open={open}
@@ -60,7 +66,7 @@ export default function LinkDialog({ open, status, onClose, onChanged }) {
       description="Só você vê estas conversas."
       footer={
         <DialogActions className={status ? "sm:justify-between" : ""}>
-          {status ? <Button variant="quiet" disabled={busy} onClick={() => run(async () => { await revokeLinkKey(); setLine(""); })}>Desligar</Button> : null}
+          {status ? <Button variant="quiet" disabled={busy} onClick={() => run(async () => { await revokeLinkKey(); setLine(""); })}>Desligar tudo</Button> : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button onClick={close} disabled={busy}>Fechar</Button>
             {line ? null : (
@@ -76,16 +82,7 @@ export default function LinkDialog({ open, status, onClose, onChanged }) {
         </DialogActions>
       }
     >
-      <div className="space-y-4 text-sm">
-        <p className={`font-semibold ${stage === "open" ? "text-ok" : ""}`}>{STAGE[stage]}</p>
-
-        {stage === "qr" && status.qr ? (
-          <div className="text-center">
-            <img src={status.qr} alt="QR Code para conectar o WhatsApp" className="mx-auto w-64 max-w-full" />
-            <p className="mt-2 text-muted">No celular da escola: WhatsApp, Aparelhos conectados, Conectar um aparelho.</p>
-          </div>
-        ) : null}
-
+      <div className="space-y-5 text-sm">
         {line ? (
           <div>
             <label htmlFor="whatsapp-key" className="mb-1.5 block font-medium">
@@ -98,13 +95,54 @@ export default function LinkDialog({ open, status, onClose, onChanged }) {
           </div>
         ) : null}
 
-        {stage === "open" ? null : (
+        {status?.online ? null : (
           <ol className="list-decimal space-y-1.5 pl-5">
-            <li>Toque em Conectar e salve a linha no arquivo.</li>
+            <li>Toque em Conectar e salve a linha no arquivo (só na primeira vez).</li>
             <li>Com o Docker aberto, rode <code className="rounded bg-neutral-100 px-1.5 py-0.5">npm run conversas</code> na pasta do projeto.</li>
-            <li>Volte aqui e leia o QR Code com o celular.</li>
+            <li>Adicione cada número aqui e leia o QR Code com o celular dele.</li>
           </ol>
         )}
+
+        {status ? (
+          <section>
+            <h3 className="font-semibold">Números</h3>
+            <ul className="mt-2 space-y-3">
+              {status.numbers.map((number) => {
+                const stage = numberStage(status, number.id);
+                return (
+                  <li key={number.id} className="rounded-lg border border-line p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-semibold">{number.name}</p>
+                        <p className={stage === "open" ? "text-ok" : "text-muted"}>{STAGE[stage]}</p>
+                      </div>
+                      {number.active ? (
+                        <Button size="sm" disabled={busy} onClick={() => run(() => turnOffNumber(number.id))} aria-label={`Desligar ${number.name}`}>Desligar</Button>
+                      ) : (
+                        <Button size="sm" disabled={busy} onClick={() => run(() => saveNumber(number.name, number.id))} aria-label={`Ligar ${number.name}`}>Ligar</Button>
+                      )}
+                    </div>
+                    {stage === "qr" && number.qr ? (
+                      <div className="mt-3 text-center">
+                        <img src={number.qr} alt={`QR Code para conectar ${number.name}`} className="mx-auto w-64 max-w-full" />
+                        <p className="mt-2 text-muted">No celular de {number.name}: WhatsApp, Aparelhos conectados, Conectar um aparelho.</p>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+
+            <form onSubmit={add} className="mt-3">
+              <label htmlFor="whatsapp-number" className="mb-1.5 block font-medium">Adicionar número</label>
+              <div className="flex gap-2">
+                <input id="whatsapp-number" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} placeholder="Nome da unidade ou cidade" className={inputClass} />
+                <Button type="submit" disabled={busy || !name.trim()}>Adicionar</Button>
+              </div>
+            </form>
+          </section>
+        ) : null}
+
         <p className="text-muted">Com o computador desligado, o WhatsApp do celular continua normal; o CRM recebe as mensagens quando ele voltar.</p>
         {error ? <p role="alert" className="font-medium text-alert-text">{error}</p> : null}
       </div>

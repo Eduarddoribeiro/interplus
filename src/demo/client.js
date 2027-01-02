@@ -16,7 +16,7 @@ import { nextDueDate } from "../helpers/taskBoard";
 import { normalizeBrPhone } from "../helpers/familyPortal";
 
 // v2: alunos, responsáveis, matrículas e eventos
-const STORAGE_KEY = "demo-db-v12";
+const STORAGE_KEY = "demo-db-v14";
 const AUTH_KEY = "demo-signed-out";
 const FAMILY_KEY = "demo-family-phone";
 const OTP_KEY = "demo-family-otp";
@@ -86,6 +86,7 @@ const UUID_TABLES = new Set([
   "enrollment_consents",
   "staff_tasks",
   "staff_board_cards",
+  "whatsapp_links",
   "whatsapp_chats",
   "whatsapp_messages",
   "parent_survey_responses",
@@ -916,7 +917,7 @@ function stampBoardCard(row) {
 /* ---------- Conversas ---------- */
 
 // Na demonstração a ponte está sempre ligada, e a família responde uma vez
-let demoLink = { state: "open", qr: null, online: true, seen_at: now() };
+let demoBridge = true;
 const answeredChats = new Set();
 
 function pushMessage(chat, values) {
@@ -949,15 +950,15 @@ function whatsappSend({ p_chat, p_body, p_reply_wa_id }) {
   return message.id;
 }
 
-function whatsappStart({ p_phone, p_name }) {
+function whatsappStart({ p_link, p_phone, p_name }) {
   const key = phoneKey(p_phone);
   if (!/^55\d{10}$/.test(key)) throw new Error("Informe o telefone com DDD.");
 
-  let chat = table("whatsapp_chats").find((row) => phoneKey(row.address) === key);
+  let chat = table("whatsapp_chats").find((row) => row.link_id === p_link && phoneKey(row.address) === key);
   if (!chat) {
     const digits = p_phone.replace(/\D/g, "");
     chat = {
-      id: crypto.randomUUID(), address: digits.length > 11 ? digits : `55${digits}`, name: p_name?.trim() || null, is_group: false, unread: 0,
+      id: crypto.randomUUID(), link_id: p_link, address: digits.length > 11 ? digits : `55${digits}`, name: p_name?.trim() || null, is_group: false, unread: 0,
       pinned: false, archived: false, note: null, last_body: null, last_kind: null, last_from_me: null, last_status: null, last_message_at: null, created_at: now(),
     };
     table("whatsapp_chats").push(chat);
@@ -1113,13 +1114,24 @@ const RPC = {
     if (demoPipeline) demoPipeline.full_board = Boolean(p_full);
     return null;
   },
-  whatsapp_status: () => (demoLink ? [demoLink] : []),
+  whatsapp_status: () => (demoBridge ? { online: true, numbers: table("whatsapp_links") } : null),
+  whatsapp_number_save: ({ p_name, p_id }) => {
+    const numbers = table("whatsapp_links");
+    if (numbers.some((row) => row.name === p_name && row.id !== p_id)) throw new Error("Já existe um número com este nome.");
+    const number = numbers.find((row) => row.id === p_id) ?? numbers[numbers.push({ id: crypto.randomUUID(), qr: null }) - 1];
+    Object.assign(number, { name: p_name, active: true, state: "open" });
+    return number.id;
+  },
+  whatsapp_number_off: ({ p_id }) => {
+    Object.assign(table("whatsapp_links").find((row) => row.id === p_id), { active: false, state: "off" });
+    return null;
+  },
   whatsapp_key_create: () => {
-    demoLink = { state: "open", qr: null, online: true, seen_at: now() };
+    demoBridge = true;
     return "chave-de-demonstracao";
   },
   whatsapp_key_revoke: () => {
-    demoLink = null;
+    demoBridge = false;
     return null;
   },
   whatsapp_send: whatsappSend,
@@ -1259,7 +1271,7 @@ export function createDemoClient() {
         if (!handler) return { data: null, error: { message: `Função ${name} indisponível na demonstração.` } };
         return { data: await handler(params), error: null };
       } catch (err) {
-        return { data: null, error: { message: err.message } };
+        return { data: null, error: { message: err.message, code: "P0001" } };
       }
     },
     auth,

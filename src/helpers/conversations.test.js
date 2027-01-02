@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { QUICK_REPLIES } from "../constants/quickReplies";
-import { chatName, chatPhone, childrenNames, dayLabel, familyIndex, familyOf, linkStage, listTime, matchReplies, messageText, phoneKey, threadRows, visibleChats } from "./conversations";
+import { chatName, chatPhone, childrenNames, dayLabel, familyIndex, familyOf, linkNotice, listTime, matchReplies, messageText, numberStage, phoneKey, threadRows, visibleChats } from "./conversations";
 
 const NOW = new Date(2027, 0, 2, 15, 0);
 const at = (day, hour) => new Date(2027, 0, day, hour).toISOString();
@@ -57,6 +57,12 @@ describe("Conversas", () => {
     expect(ids({ filter: "new" })).toEqual([2, 3, 1]);
   });
 
+  it("filtra por unidade", () => {
+    const chats = [chat(1, { link_id: "a" }), chat(2, { link_id: "b" })];
+    expect(visibleChats(chats, { linkId: "b" }).map((item) => item.id)).toEqual([2]);
+    expect(visibleChats(chats)).toHaveLength(2);
+  });
+
   it("busca sem acento, pelo nome da criança e pelo telefone", () => {
     const index = familyIndex([{ id: 1, phone: "00900000002", child_name: "João Otávio" }]);
     const ids = (search) => visibleChats([chat(1), chat(2)], { search, index }).map((item) => item.id);
@@ -105,8 +111,17 @@ describe("Conversas", () => {
   });
 
   it("situação da ligação", () => {
-    expect(linkStage(null)).toBe("none");
-    expect(linkStage({ online: false, state: "open" })).toBe("offline");
-    expect(linkStage({ online: true, state: "qr" })).toBe("qr");
+    const number = (id, state, active = true) => ({ id, name: `Unidade ${id}`, state, active });
+    const status = (online, ...numbers) => ({ online, numbers });
+
+    expect(numberStage(null, 1)).toBe("none");
+    expect(numberStage(status(false, number(1, "open")), 1)).toBe("offline");
+    expect(numberStage(status(true, number(1, "open", false)), 1)).toBe("inactive");
+    expect(numberStage(status(true, number(1, "open"), number(2, "qr")), 2)).toBe("qr");
+
+    expect(linkNotice(null)).toContain("ainda não está conectado");
+    expect(linkNotice(status(true))).toContain("adicionar o número");
+    expect(linkNotice(status(true, number(1, "open"), number(2, "qr")))).toBe("Falta ler o QR Code: Unidade 2.");
+    expect(linkNotice(status(true, number(1, "open"), number(2, "off", false)))).toBeNull();
   });
 });

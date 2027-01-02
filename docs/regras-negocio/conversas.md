@@ -15,7 +15,10 @@ O WhatsApp da escola dentro do painel, com a ficha da família ao lado. Hoje é 
 
 ## Regras
 
-- Decisão do usuário (2027-01-02): número da própria escola, ligado por QR Code, sem custo e só para uso dele. O risco de o WhatsApp bloquear o número foi avisado antes.
+- Decisão do usuário (2027-01-02): números da própria escola, ligados por QR Code, sem custo e só para uso dele. O risco de o WhatsApp bloquear o número foi avisado antes.
+- **Um número por unidade** (até 10), todos no mesmo computador e com uma chave só. As conversas ficam juntas, com filtro por unidade, e a resposta sai pelo número em que a família escreveu.
+- A mesma família em dois números são duas conversas, com a mesma ficha ao lado.
+- Desligar um número guarda as conversas dele, mas não deixa enviar.
 - Nada sai sozinho: toda mensagem é escrita ou escolhida por uma pessoa. Sem disparo em massa, sem robô. É também o que protege o número.
 - Uma mensagem sai da fila uma vez só. Se a ponte cair no meio, ela vira "Não enviada", nunca reenvio sozinho: a família poderia receber duas vezes.
 - Parada na fila há mais de 30 minutos também vira "Não enviada", para não chegar fora de hora.
@@ -40,4 +43,5 @@ A Priscila (nome inventado) pergunta se há turma para 6 anos. Ela aparece em "S
 - Ouvir áudio e ver foto no CRM (aparecem como "Áudio" e "Foto", para abrir no celular). Guardar imagem de criança pede decisão sobre onde e por quanto tempo.
 - Enviar foto, áudio ou arquivo; reagir; apagar para todos.
 - Prazo de guarda das conversas: a decidir. Até lá, "Apagar conversa do CRM" remove uma por uma.
-- Várias unidades e mais de uma pessoa no mesmo número: pede regra de quem vê o quê e, para o número oficial, a API da Meta.
+- **Funil dentro de Conversas (decidido em 2027-01-02, a construir):** Conversas terá duas visualizações, Conversa e Funil. No funil, o cartão da família abre a conversa ao lado, e a etapa muda por botão, não arrastando. A Jornada sai do menu.
+- Mais de uma pessoa no mesmo número: pede regra de quem vê o quê e, para o número oficial, a API da Meta.

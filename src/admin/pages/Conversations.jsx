@@ -11,7 +11,7 @@ import Composer from "../components/conversations/Composer";
 import FamilyPanel from "../components/conversations/FamilyPanel";
 import LinkDialog from "../components/conversations/LinkDialog";
 import ConfirmDialog from "./administration/components/ConfirmDialog";
-import { chatName, chatPhone, childrenNames, familyIndex, familyOf, linkStage, visibleChats } from "../../helpers/conversations";
+import { chatName, chatPhone, childrenNames, familyIndex, familyOf, linkNotice, numberStage, visibleChats } from "../../helpers/conversations";
 import { errorMessage } from "../../helpers/errorMessage";
 import { getTodayISO } from "../../helpers/contactPresentation";
 import { getContacts, scheduleFollowUp } from "../../services/contacts";
@@ -21,13 +21,6 @@ import { getStudents } from "../../services/students";
 const REFRESH_MS = 3000;
 const STATUS_MS = 15000;
 const PAGE = 100;
-
-const NOTICE = {
-  none: "O WhatsApp da escola ainda não está conectado.",
-  offline: "Computador desligado ou ponte parada. O que você enviar fica na fila por 30 minutos.",
-  off: "O WhatsApp está desconectado.",
-  qr: "Falta ler o QR Code com o celular da escola.",
-};
 
 // Chama `action` já, a cada `ms` e ao voltar para a aba; parado com a aba escondida
 function usePolling(action, ms) {
@@ -63,6 +56,7 @@ export default function Conversations() {
   const [failed, setFailed] = useState(false);
 
   const [filter, setFilter] = useState("all");
+  const [linkId, setLinkId] = useState("");
   const [search, setSearch] = useState("");
   const [reply, setReply] = useState(null);
   const [panel, setPanel] = useState(() => window.matchMedia("(min-width: 1536px)").matches);
@@ -72,12 +66,16 @@ export default function Conversations() {
   openId.current = currentId;
 
   const index = useMemo(() => familyIndex(people.contacts, people.students), [people]);
-  const shown = useMemo(() => visibleChats(chats ?? [], { filter, search, index }), [chats, filter, search, index]);
+  const shown = useMemo(() => visibleChats(chats ?? [], { filter, linkId, search, index }), [chats, filter, linkId, search, index]);
   const chat = chats?.find((item) => item.id === currentId) ?? null;
   const family = chat ? familyOf(chat, index) : null;
   const name = chat ? chatName(chat, family) : "";
   const messages = thread.chatId === currentId ? thread.messages : null;
-  const stage = status === undefined ? "open" : linkStage(status);
+  const numbers = status?.numbers ?? [];
+  const unit = numbers.length > 1 ? numbers.find((number) => number.id === chat?.link_id)?.name : null;
+  // undefined: ainda não perguntou, então não mostra aviso
+  const notice = status === undefined ? null : linkNotice(status);
+  const stage = status === undefined || !chat ? "open" : numberStage(status, chat.link_id);
 
   const loadPeople = useCallback(async () => {
     try {
@@ -173,11 +171,12 @@ export default function Conversations() {
     }
   }
 
-  async function start(phone, personName) {
-    const id = await startChat(phone, personName);
+  async function start(fromId, phone, personName) {
+    const id = await startChat(fromId, phone, personName);
     await loadChats();
     setDialog(null);
     setFilter("all");
+    setLinkId("");
     show(id);
   }
 
@@ -193,15 +192,15 @@ export default function Conversations() {
     }
   }
 
-  const detail = chat ? childrenNames(family).join(", ") || chatPhone(chat) : "";
+  const detail = chat ? [childrenNames(family).join(", ") || (chatPhone(chat) === name ? "" : chatPhone(chat)), unit].filter(Boolean).join(", ") : "";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {stage !== "open" ? (
+      {notice ? (
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-attention-soft px-4 py-2 text-sm text-attention-text">
-          <span>{NOTICE[stage]}</span>
+          <span>{notice}</span>
           <button type="button" onClick={() => setDialog("link")} className="font-semibold underline underline-offset-4 touch:h-11">
-            {stage === "none" ? "Conectar" : "Ver conexão"}
+            {status ? "Ver conexão" : "Conectar"}
           </button>
         </div>
       ) : null}
@@ -213,6 +212,9 @@ export default function Conversations() {
               chats={shown}
               total={chats.length}
               index={index}
+              numbers={numbers}
+              linkId={linkId}
+              onLink={setLinkId}
               currentId={currentId}
               filter={filter}
               search={search}
@@ -273,7 +275,7 @@ export default function Conversations() {
               onReply={setReply}
               onRetry={(message) => send(message.body)}
             />
-            <Composer key={chat.id} name={name} reply={reply} disabled={stage === "none"} onCancelReply={() => setReply(null)} onSend={send} />
+            <Composer key={chat.id} name={name} reply={reply} disabled={stage === "none" || stage === "inactive"} onCancelReply={() => setReply(null)} onSend={send} />
           </section>
         ) : (
           <div className="hidden flex-1 flex-col items-center justify-center gap-4 bg-chat-wall p-6 text-center md:flex">
@@ -300,7 +302,7 @@ export default function Conversations() {
       </div>
 
       <LinkDialog open={dialog === "link"} status={status ?? null} onClose={() => setDialog(null)} onChanged={loadStatus} />
-      <NewChatDialog open={dialog === "new"} onClose={() => setDialog(null)} onStart={start} />
+      <NewChatDialog open={dialog === "new"} numbers={numbers.filter((number) => number.active)} linkId={linkId} onClose={() => setDialog(null)} onStart={start} />
       <FollowUpDialog contact={dialog?.followUp} onClose={() => setDialog(null)} onSaved={loadPeople} />
       <NewContactModal
         open={dialog === "register"}
@@ -357,9 +359,17 @@ function FormDialog({ open, title, description, action, fallback, onClose, onSub
   );
 }
 
-function NewChatDialog({ open, onClose, onStart }) {
+function NewChatDialog({ open, numbers, linkId, onClose, onStart }) {
   return (
-    <FormDialog open={open} title="Nova conversa" action="Abrir conversa" fallback="Não foi possível abrir. Confira o telefone." onClose={onClose} onSubmit={({ phone, person }) => onStart(phone, person)}>
+    <FormDialog open={open} title="Nova conversa" action="Abrir conversa" fallback="Não foi possível abrir. Confira o telefone." onClose={onClose} onSubmit={({ from, phone, person }) => onStart(from ?? numbers[0]?.id ?? null, phone, person)}>
+      {numbers.length > 1 ? (
+        <label className="block text-sm font-medium">
+          Enviar pelo número de
+          <select name="from" defaultValue={linkId || numbers[0].id} className={`${inputClass} mt-1.5`}>
+            {numbers.map((number) => <option key={number.id} value={number.id}>{number.name}</option>)}
+          </select>
+        </label>
+      ) : null}
       <label className="block text-sm font-medium">
         Telefone com DDD
         <input name="phone" type="tel" inputMode="tel" required data-autofocus className={`${inputClass} mt-1.5`} />
