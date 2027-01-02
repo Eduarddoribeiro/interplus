@@ -82,13 +82,14 @@ export const CHAT_FILTERS = [
   { value: "archived", label: "Arquivadas" },
 ];
 
-export function visibleChats(chats, { filter = "all", search = "", index = new Map() } = {}) {
+export function visibleChats(chats, { filter = "all", linkId = "", search = "", index = new Map() } = {}) {
   const term = plain(search.trim());
   const digits = search.replace(/\D/g, "");
 
   return chats
     .filter((chat) => {
       if (chat.archived !== (filter === "archived")) return false;
+      if (linkId && chat.link_id !== linkId) return false;
       const family = familyOf(chat, index);
       if (filter === "unread" && !chat.unread) return false;
       if (filter === "groups" && !chat.is_group) return false;
@@ -151,12 +152,25 @@ export function matchReplies(text, replies) {
   return replies.filter((reply) => plain(reply.title).includes(term));
 }
 
-/* Situação da ligação com o WhatsApp para a faixa da tela.
+/* Situação da ligação de um número.
  * status: o que whatsapp_status devolve, ou null sem chave. */
-export function linkStage(status) {
+export function numberStage(status, linkId) {
+  const number = status?.numbers.find((item) => item.id === linkId);
   if (!status) return "none";
-  if (!status.online) return "offline";
-  return status.state;
+  if (!number?.active) return "inactive";
+  return status.online ? number.state : "offline";
+}
+
+// Faixa no topo da tela: o primeiro problema a resolver, ou null
+export function linkNotice(status) {
+  if (!status) return "O WhatsApp da escola ainda não está conectado.";
+  const active = status.numbers.filter((number) => number.active);
+  if (!active.length) return "Falta adicionar o número da escola.";
+  if (!status.online) return "Computador desligado ou ponte parada. O que você enviar fica na fila por 30 minutos.";
+
+  const names = (state) => active.filter((number) => number.state === state).map((number) => number.name).join(" e ");
+  if (names("qr")) return `Falta ler o QR Code: ${names("qr")}.`;
+  return names("off") ? `WhatsApp desconectado: ${names("off")}.` : null;
 }
 
 /* ---------- Áudio, foto, vídeo e documento ---------- */

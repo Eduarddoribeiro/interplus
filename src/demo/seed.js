@@ -857,6 +857,7 @@ export function buildSeed() {
 
   /* -------------------- conversas -------------------- */
 
+  const whatsapp_links = ["Viamão", "Segunda unidade"].map((name) => ({ id: crypto.randomUUID(), name, active: true, state: "open", qr: null }));
   const whatsapp_chats = [];
   const whatsapp_messages = [];
   const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
@@ -875,7 +876,7 @@ export function buildSeed() {
     const last = rows.at(-1);
     whatsapp_messages.push(...rows);
     whatsapp_chats.push({
-      id, address, name, is_group: false, unread: 0, pinned: false, archived: false, note: null,
+      id, link_id: whatsapp_links[0].id, address, name, is_group: false, unread: 0, pinned: false, archived: false, note: null,
       last_body: last.body, last_kind: last.kind, last_from_me: last.from_me, last_status: last.status, last_message_at: last.sent_at, created_at: rows[0].sent_at,
       ...fields,
     });
@@ -893,10 +894,11 @@ export function buildSeed() {
     const row = openContacts(status);
     if (row) conversation(digitsOf(row.phone), row.responsible_name, lines, fields);
   });
-  conversation("5500900009876", "Priscila", [[40, false, "Boa tarde, vocês têm turma para menina de 6 anos?"]], { unread: 1 });
+  conversation("5500900009876", "Priscila", [[40, false, "Boa tarde, vocês têm turma para menina de 6 anos?"]], { unread: 1, link_id: whatsapp_links[1].id });
   conversation("120363000000000000@g.us", "Grupo Oficial Sub-09", [[200, true, "Boa noite, famílias! Treino confirmado na quinta."], [190, false, "Confirmado por aqui 👍", "text", "Carla"], [180, false, "Obrigado pelo aviso!", "text", "Marcos"]], { is_group: true });
 
   return {
+    whatsapp_links,
     whatsapp_chats,
     whatsapp_messages,
     partners,

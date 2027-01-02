@@ -1,6 +1,7 @@
 import { Pin, Search, SquarePen, Users } from "lucide-react";
 
 import { CHAT_FILTERS, chatName, childrenNames, familyOf, listTime, messageText } from "../../../helpers/conversations";
+import { inputClass } from "../../ui";
 import MessageTicks from "./MessageTicks";
 
 const initials = (name) => name.split(/\s+/).filter((part) => /^\p{L}/u.test(part)).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "#";
@@ -13,7 +14,7 @@ export function Avatar({ chat, name, size = "h-12 w-12 text-base" }) {
   );
 }
 
-export default function ChatList({ chats, total, index, currentId, filter, search, onFilter, onSearch, onOpen, onNew }) {
+export default function ChatList({ chats, total, index, numbers, linkId, currentId, filter, search, onLink, onFilter, onSearch, onOpen, onNew }) {
   return (
     <section aria-label="Lista de conversas" className="flex h-full min-h-0 flex-col bg-white">
       <header className="flex items-center justify-between px-4 pt-4">
@@ -22,6 +23,14 @@ export default function ChatList({ chats, total, index, currentId, filter, searc
           <SquarePen size={20} />
         </button>
       </header>
+
+      {/* Com um número só, não há o que escolher */}
+      {numbers.length > 1 ? (
+        <select value={linkId} onChange={(event) => onLink(event.target.value)} aria-label="Unidade" className={`${inputClass} mx-4 mt-2 !w-auto`}>
+          <option value="">Todas as unidades</option>
+          {numbers.map((number) => <option key={number.id} value={number.id}>{number.name}</option>)}
+        </select>
+      ) : null}
 
       <label className="mx-4 mt-2 flex items-center gap-2.5 rounded-full bg-neutral-100 px-4 text-muted focus-within:ring-2 focus-within:ring-ink">
         <Search size={18} aria-hidden="true" />
@@ -54,7 +63,8 @@ export default function ChatList({ chats, total, index, currentId, filter, searc
         {chats.map((chat) => {
           const family = familyOf(chat, index);
           const name = chatName(chat, family);
-          const children = childrenNames(family);
+          const unit = numbers.length > 1 && !linkId ? numbers.find((number) => number.id === chat.link_id)?.name : null;
+          const detail = [...childrenNames(family), unit].filter(Boolean).join(", ");
 
           return (
             <button
@@ -80,7 +90,7 @@ export default function ChatList({ chats, total, index, currentId, filter, searc
                     </span>
                   ) : null}
                 </span>
-                {children.length ? <span className="block break-words text-xs text-muted">{children.join(", ")}</span> : null}
+                {detail ? <span className="block break-words text-xs text-muted">{detail}</span> : null}
               </span>
             </button>
           );

@@ -69,24 +69,24 @@ grant execute on function public.whatsapp_files_forget(uuid[]) to authenticated;
 /* ---------- Para a ponte, com a chave ---------- */
 
 -- Tipo, nome, tamanho e duração, sem o arquivo
-create function public.whatsapp_ponte_detalhe(p_key text, p_wa_id text, p_file jsonb)
+create function public.whatsapp_ponte_detalhe(p_key text, p_link uuid, p_wa_id text, p_file jsonb)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_owner uuid := public.whatsapp_ponte_owner(p_key);
+  v_owner uuid := public.whatsapp_ponte_link(p_key, p_link);
 begin
   update public.whatsapp_messages m
   set file = p_file
-  where m.owner_id = v_owner and m.wa_id = p_wa_id and m.file is null;
+  where m.owner_id = v_owner and m.link_id = p_link and m.wa_id = p_wa_id and m.file is null;
 end;
 $$;
 
 -- O que o dono pediu para abrir. Pedido com mais de 10 minutos perdeu o sentido
-create function public.whatsapp_ponte_arquivos(p_key text)
-returns table (id uuid, wa_id text, path text, mime text, size bigint)
+create function public.whatsapp_ponte_arquivos(p_key text, p_links uuid[])
+returns table (id uuid, link_id uuid, wa_id text, path text, mime text, size bigint)
 language plpgsql
 security definer
 set search_path = ''
@@ -98,7 +98,7 @@ begin
     with next as (
       select m.id
       from public.whatsapp_messages m
-      where m.owner_id = v_owner and m.file_status = 'wanted' and m.file_at > now() - interval '10 minutes'
+      where m.owner_id = v_owner and m.link_id = any (p_links) and m.file_status = 'wanted' and m.file_at > now() - interval '10 minutes'
       order by m.file_at
       limit 4
       for update skip locked
@@ -107,7 +107,7 @@ begin
     set file_status = 'fetching', file_at = now(), file_path = v_owner || '/' || gen_random_uuid()
     from next
     where m.id = next.id
-    returning m.id, m.wa_id, m.file_path, m.file->>'mime',
+    returning m.id, m.link_id, m.wa_id, m.file_path, m.file->>'mime',
       case when m.file->>'size' ~ '^[0-9]{1,15}$' then (m.file->>'size')::bigint end;
 end;
 $$;
@@ -129,11 +129,11 @@ begin
 end;
 $$;
 
-revoke all on function public.whatsapp_ponte_detalhe(text, text, jsonb) from public;
-revoke all on function public.whatsapp_ponte_arquivos(text) from public;
+revoke all on function public.whatsapp_ponte_detalhe(text, uuid, text, jsonb) from public;
+revoke all on function public.whatsapp_ponte_arquivos(text, uuid[]) from public;
 revoke all on function public.whatsapp_ponte_arquivo_pronto(text, uuid, boolean) from public;
-grant execute on function public.whatsapp_ponte_detalhe(text, text, jsonb) to anon, authenticated;
-grant execute on function public.whatsapp_ponte_arquivos(text) to anon, authenticated;
+grant execute on function public.whatsapp_ponte_detalhe(text, uuid, text, jsonb) to anon, authenticated;
+grant execute on function public.whatsapp_ponte_arquivos(text, uuid[]) to anon, authenticated;
 grant execute on function public.whatsapp_ponte_arquivo_pronto(text, uuid, boolean) to anon, authenticated;
 
 /* ---------- Bucket ---------- */
