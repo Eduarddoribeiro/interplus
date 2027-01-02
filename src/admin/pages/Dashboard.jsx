@@ -4,7 +4,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { CheckCircle2, ChevronRight, MessageCircle, Plus } from "lucide-react";
 
 import SectionTitle from "../components/common/SectionTitle";
-import { Button, Panel, urgencyRail, urgencyText } from "../ui";
+import { Button, Panel, urgencyText } from "../ui";
 
 import { getDashboardData } from "../../services/dashboard";
 import { EXPERIMENTAL_STATUS_LABEL } from "../../constants/experimentalStatus";
@@ -311,41 +311,38 @@ export default function Dashboard() {
             Pendências
           </h2>
 
-          <Panel
-            as="ul"
-            className={`grid gap-px overflow-hidden bg-line sm:grid-cols-2 ${PENDING_COLUMNS[actionItems.length] ?? "xl:grid-cols-4"}`}
-          >
+          <ul className={`grid gap-x-8 gap-y-1 sm:grid-cols-2 sm:gap-y-6 ${PENDING_COLUMNS[actionItems.length] ?? "xl:grid-cols-4"}`}>
             {actionItems.map((item) => (
-              <li key={item.key} className="bg-white">
+              <li key={item.key}>
                 <Link
                   to={item.to}
-                  className={`group relative flex h-full items-center gap-4 px-4 py-4 transition-colors hover:bg-canvas sm:flex-col sm:items-start sm:gap-2 sm:px-5 sm:py-5 ${urgencyRail(item.urgency)}`}
+                  className="group relative flex h-full items-center gap-4 py-2.5 sm:flex-col sm:items-start sm:gap-2 sm:py-0"
                 >
                   <span
-                    className={`w-9 shrink-0 text-right font-display text-4xl font-semibold leading-none tabular-nums sm:w-auto sm:text-left sm:text-5xl ${urgencyText(item.urgency)}`}
+                    className={`w-8 shrink-0 font-display text-4xl font-semibold leading-none tabular-nums sm:w-auto sm:text-6xl ${item.urgency === "alert" ? "text-alert-text" : "text-ink"}`}
                   >
                     {item.value}
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{item.title}</span>
+                    <span className="block font-semibold underline-offset-4 group-hover:underline">{item.title}</span>
                     <span className="block text-sm text-muted">{item.text}</span>
                   </span>
 
                   <ChevronRight
                     size={18}
                     aria-hidden="true"
-                    className="shrink-0 text-neutral-300 group-hover:text-ink sm:absolute sm:right-4 sm:top-5"
+                    className="shrink-0 text-neutral-300 group-hover:text-ink sm:hidden"
                   />
                 </Link>
               </li>
             ))}
-          </Panel>
+          </ul>
         </section>
       )}
 
       {infoItems.length > 0 && (
-        <ul className="-mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
+        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
           {infoItems.map((item) => (
             <li key={item.key}>
               <Link to={item.to} className="underline-offset-4 hover:text-ink hover:underline">
@@ -372,19 +369,17 @@ export default function Dashboard() {
 
           {data.agenda.map((day) => (
             <Panel key={day.date}>
-              <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
+              <div className="flex items-baseline justify-between gap-3 px-4 py-3">
                 <h3 className="font-semibold">{formatDayTitle(day.date, day.isToday)}</h3>
 
                 <span className="text-sm text-muted">
-                  {day.total} {day.total === 1 ? "aula" : "aulas"}
+                  {day.total === 0 ? "Nenhuma aula" : `${day.total} ${day.total === 1 ? "aula" : "aulas"}`}
                 </span>
               </div>
 
-              {day.total === 0 ? (
-                <p className="px-4 py-5 text-sm text-muted">Nenhuma aula neste dia.</p>
-              ) : (
+              {day.total > 0 && (
                 day.locations.map((location) => (
-                  <div key={location.name}>
+                  <div key={location.name} className="border-t border-line pb-1.5">
                     <p className="px-4 pb-1 pt-3 text-sm text-muted">{location.name}</p>
 
                     <ul>
@@ -394,7 +389,7 @@ export default function Dashboard() {
                         return (
                           <li
                             key={session.id}
-                            className={`grid grid-cols-[3.5rem_1fr_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:grid-cols-[3.5rem_1fr_5rem_10rem] ${urgencyRail(urgency)}`}
+                            className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:grid-cols-[3.5rem_1fr_5rem_10rem]"
                           >
                             <span className="font-semibold tabular-nums">
                               {formatTime(session.experimental_time || session.schedule?.start_time)}
@@ -452,9 +447,7 @@ export default function Dashboard() {
                   return (
                     <li
                       key={contact.id}
-                      // Borda de cima por linha (não divide-y): divide-y pintaria
-                      // de cinza a faixa de urgência da esquerda
-                      className={`flex items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0 ${urgencyRail(urgency)}`}
+                      className="flex items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0"
                     >
                       <div className="min-w-0 flex-1">
                         <Link
@@ -482,7 +475,7 @@ export default function Dashboard() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`WhatsApp de ${name}`}
-                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-whatsapp hover:border-whatsapp"
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-whatsapp transition-colors hover:bg-ok-soft"
                         >
                           <MessageCircle size={18} aria-hidden="true" />
                         </a>

@@ -1,17 +1,21 @@
 # Padrão visual do painel
 
 - Tokens no `tailwind.config.js`:
-  - `ink #1C1F24`, `muted #5B616B`, `line #E3E6EA`, `canvas #F6F7F8`;
+  - `ink #1C1F24`, `muted #5B616B`, `line #E9EAEC`, `canvas #FBFBFA`;
   - `alert` (vermelho), `attention` (amarelo), `ok` (verde `#17713E`, AA também sobre `ok-soft`), `whatsapp #1F9D55`.
-- Vermelho Inter só na ação principal da tela. Seleção usa `ink`.
+- Vermelho Inter em dois lugares: no menu do painel (fundo `inter-red`, logo branco, item aberto em branco) e na ação principal da tela. Dentro das telas, seleção usa `ink`.
 - Exceção: no computador, o login tem o painel da marca em vermelho, com o logo branco, e ali o botão Entrar fica em tinta (`lg:bg-ink`) para não competir com o painel. No celular não há painel, e o botão volta ao vermelho. Para pôr uma foto no painel da marca, preencher `BRAND_PHOTO` em `Login.jsx` (de treino visto de longe ou de costas, sem rosto de criança reconhecível sem autorização).
 - Logos no painel: `logo-recorte-vermelho.svg` e `logo-recorte-branco.svg`, já recortados (sem margem) e com o texto em contorno. Usar com `w-*` + `h-auto`, sem `object-cover`. Os arquivos quadrados antigos (`logo-vermelho.png`, `logo.svg`) ficam só nas telas públicas.
 - Favicon: `public/favicon.svg` é só o escudo, recortado de `logo-recorte-vermelho.svg` pelo `viewBox` (sem o texto, que some em 16–32px). Há também `favicon-32.png` e `apple-touch-icon.png` (180px, fundo branco), ligados no `index.html`.
 - Em telas de toque, todo campo (`input`, `select`, `textarea`) com `text-sm` ou `text-xs` sobe para 16px por uma regra em `src/index.css`; abaixo disso o iPhone dá zoom ao tocar. Não é preciso tratar campo por campo; no computador continua 14px.
-- Urgência é indicada por uma faixa lateral de 3px (`urgencyRail`), em vermelho ou amarelo, **só onde há algo a fazer hoje** (atrasado, a confirmar, possível duplicado). Estado que não pede ação ("parado", tempo na lista de interesse) vai em texto cinza, sem faixa.
+- Urgência é dita em texto colorido (`urgencyText`), vermelho ou amarelo, **só onde há algo a fazer hoje** (atrasado, a confirmar, possível duplicado). Sem faixa lateral nem caixa em volta. Estado que não pede ação ("parado", tempo na lista de interesse) vai em cinza.
+- Abas: texto com um traço embaixo da aberta, sem fundo. Contador de aba é número simples; só ganha cor quando pede ação.
+- Botão do WhatsApp em lista: só o ícone verde, sem borda.
+- Visão geral: as pendências do dia ficam soltas na página, sem caixa. Número em vermelho só quando está atrasado.
+- Menu por áreas (`src/admin/layout/menu.js`): Visão geral e Tarefas ficam sempre à vista; Interessados, Escola e Gestão abrem e fecham. Entrar numa tela abre a área dela; as áreas abertas ficam no `localStorage` (`admin-sidebar-groups`). Área fechada mostra a soma das pendências, por cor. Tela nova entra numa área, não solta.
 - Menu lateral recolhível no computador (botão ao lado do logo): fica só com os ícones (64px), o contador vira um ponto colorido no ícone e o nome aparece ao passar o mouse. A escolha fica no `localStorage` (`admin-sidebar-collapsed`). No celular a gaveta abre sempre inteira.
 - O menu só mostra contadores vermelhos ou amarelos. Na Visão geral, o número grande é só para o que a captação faz hoje (presenças sem baixa, retornos, aulas para confirmar, resultado da aula). Matrícula, fichas e tarefas ficam na seção "Escola", abaixo da agenda, em lista compacta. Os números informativos (lista de interesse com vaga, triagem) ficam numa linha discreta.
-- Em Alunos, faixa e texto vermelhos só na aba Atrasadas; em Ativos o atraso aparece em texto, sem faixa. A pendência diz o que falta ("Atrasado: falta contrato e uniforme", de `missingTasksText`), não o nome do passo. Alunos tem páginas de 20, como Contatos.
+- Em Alunos, texto vermelho só na aba Atrasadas; em Ativos o atraso aparece em texto comum. A pendência diz o que falta ("Atrasado: falta contrato e uniforme", de `missingTasksText`), não o nome do passo. Alunos tem páginas de 20, como Contatos.
 - No celular, nome de criança nunca é cortado (`break-words`, `sm:truncate`): duas crianças com o mesmo primeiro nome na mesma aula são comuns.
 - Teko só no título da página (`h1`); títulos de painel e de seção em Inter `text-lg font-semibold`.
 - Alunos no menu pode ter dois contadores: vermelho (matrículas atrasadas) e amarelo (fichas da família para conferir). O botão "Fichas da família" em Alunos repete o número. No celular, o botão do menu ganha um ponto (vermelho ou amarelo) quando algum item tem contador.
