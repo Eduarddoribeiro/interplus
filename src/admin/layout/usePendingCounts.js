@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
+import { countUnreadChats } from "../../services/conversations";
 import { getDashboardData } from "../../services/dashboard";
 
 // Não busca de novo antes disso ao trocar de tela
@@ -23,8 +24,12 @@ export default function usePendingCounts(version) {
     lastLoad.current = Date.now();
 
     try {
-      const data = await getDashboardData();
-      setPending(data.pending);
+      const [data, unreadChats] = await Promise.all([
+        getDashboardData(),
+        // Sem as tabelas das Conversas, os outros números continuam
+        countUnreadChats().catch(() => 0),
+      ]);
+      setPending({ ...data.pending, unreadChats });
     } catch (err) {
       // O menu funciona sem os números
       console.error("Erro ao carregar pendências do menu:", err);

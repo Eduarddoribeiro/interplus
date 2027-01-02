@@ -1,0 +1,49 @@
+# Evolution API só neste computador (nada exposto na rede).
+# 2.3.8 de propósito: a partir da 2.4.0 ela exige ativar uma licença.
+# As senhas vêm de .env.whatsapp, criadas por scripts/whatsapp/ponte.mjs.
+name: conversas
+services:
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    ports: ["127.0.0.1:8085:8080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["evolution:/evolution/instances"]
+    environment:
+      SERVER_URL: http://localhost:8085
+      AUTHENTICATION_API_KEY: ${EVOLUTION_CHAVE:?}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_BANCO_SENHA:?}@banco:5432/evolution?schema=evolution_api
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      TELEMETRY_ENABLED: "false"
+      LOG_LEVEL: ERROR,WARN
+      LOG_BAILEYS: error
+      CONFIG_SESSION_PHONE_CLIENT: CRM da escola
+      DEL_INSTANCE: "false"
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes: ["banco:/var/lib/postgresql/data"]
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_DB: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_BANCO_SENHA:?}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution"]
+      interval: 3s
+      retries: 20
+volumes:
+  evolution:
+  banco:

@@ -39,6 +39,7 @@ const ShirtNumbers = lazyPage(() => import("./admin/pages/ShirtNumbers"));
 const FamilyForms = lazyPage(() => import("./admin/pages/FamilyForms"));
 const Tasks = lazyPage(() => import("./admin/pages/Tasks"));
 const MyBoard = lazyPage(() => import("./admin/pages/MyBoard"));
+const Conversations = lazyPage(() => import("./admin/pages/Conversations"));
 const Events = lazyPage(() => import("./admin/pages/Events"));
 const EventDetails = lazyPage(() => import("./admin/pages/EventDetails"));
 
@@ -114,6 +115,8 @@ export default function App() {
               index
               element={<Dashboard />}
             />
+
+            <Route path="conversas" element={<Conversations />} />
 
             <Route
               path="contacts"

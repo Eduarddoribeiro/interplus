@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint .",
+    "conversas": "node --use-system-ca scripts/whatsapp/ponte.mjs",
     "prepare": "node scripts/projeto/ligar-ganchos.mjs"
   },
   "dependencies": {

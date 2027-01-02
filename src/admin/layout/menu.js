@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   ListChecks,
+  MessageCircle,
   MessagesSquare,
   PhoneCall,
   Route as RouteIcon,
@@ -22,6 +23,7 @@ import {
  */
 export const MENU = [
   { key: "dashboard", label: "Visão geral", icon: LayoutDashboard, to: "/admin" },
+  { key: "conversations", label: "Conversas", icon: MessageCircle, to: "/admin/conversas" },
   { key: "tasks", label: "Tarefas", icon: ClipboardCheck, to: "/admin/tarefas" },
   {
     key: "interested",
@@ -74,6 +76,8 @@ export function menuCounts(key, pending) {
         count(pending.overdue, "alert", "experimentais sem baixa") ??
           count(pending.toConfirm, "attention", "experimentais para confirmar"),
       ].filter(Boolean);
+    case "conversations":
+      return [count(pending.unreadChats, "attention", "conversas não lidas")].filter(Boolean);
     case "followUps":
       return [count(pending.followUpsDue, "alert", "retornos vencidos")].filter(Boolean);
     case "students":

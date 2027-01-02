@@ -18,11 +18,9 @@ export function parseEnv(text) {
   );
 }
 
-export function connect() {
-  const env = [".env", ".env.esteira"].map(fromRoot).filter(existsSync).reduce((all, file) => ({ ...all, ...parseEnv(readFileSync(file, "utf8")) }), {});
-  const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: apikey, ESTEIRA_CHAVE: key } = env;
+/* Chama as funções do banco que pedem chave. Usada também pela ponte das Conversas. */
+export function caller({ url, apikey, key }) {
   if (!url || !apikey) throw new Error("Faltam os dados do Supabase no .env.");
-  if (!key) throw new Error("Falta a chave: no Meu quadro, abra Esteira, copie a linha e salve em .env.esteira.");
 
   return async (name, params = {}) => {
     const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
@@ -43,4 +41,12 @@ export function connect() {
     }
     return text ? JSON.parse(text) : null;
   };
+}
+
+export function connect() {
+  const env = [".env", ".env.esteira"].map(fromRoot).filter(existsSync).reduce((all, file) => ({ ...all, ...parseEnv(readFileSync(file, "utf8")) }), {});
+  const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: apikey, ESTEIRA_CHAVE: key } = env;
+  if (!key) throw new Error("Falta a chave: no Meu quadro, abra Esteira, copie a linha e salve em .env.esteira.");
+
+  return caller({ url, apikey, key });
 }

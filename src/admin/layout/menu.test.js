@@ -7,8 +7,8 @@ const group = (key) => MENU.find((entry) => entry.key === key);
 describe("menu por áreas", () => {
   it("não repete nem perde tela", () => {
     const links = MENU.flatMap((entry) => entry.items ?? entry).map((item) => item.to);
-    expect(links).toHaveLength(12);
-    expect(new Set(links).size).toBe(12);
+    expect(links).toHaveLength(13);
+    expect(new Set(links).size).toBe(13);
   });
 
   it("acha a área da tela, inclusive nas telas de dentro", () => {
